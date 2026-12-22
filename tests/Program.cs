@@ -1,0 +1,141 @@
+using System;
+using System.Linq;
+using DeathLottery;
+
+static void Check(bool test, string message)
+{
+    if (!test) throw new Exception(message);
+}
+
+var random = new Random(168);
+int cases = 0;
+void Verify(int[] weights)
+{
+    var dial = new Wheel(weights);
+    Check(dial.Length >= 4 && dial.Length <= 16, "size");
+    var widths = new double[8];
+    var copies = new int[8];
+    for (int j = 0; j < dial.Length; j++)
+    {
+        int kind = dial.Kinds[j];
+        Check(kind != dial.Kinds[(j+1) % dial.Length], "adjacent");
+        widths[kind] += dial.Width(j);
+        copies[kind]++;
+        Check(dial.At(dial.Edges[j]+.0001) == j && dial.At(dial.Edges[j+1]-.0001) == j, "edge");
+        double stop = dial.Stop(j, random);
+        double offset = Math.Abs(Math.IEEERemainder(stop - dial.Axis(j), 360));
+        Check(offset <= dial.Width(j)*.42 + 1e-10, "clearance");
+        Check(dial.At((float)Rules.Angle(stop, Rules.Spin)) == j, "rendered landing");
+    }
+    if (weights.Count(x => x > 0) >= 2) Check(weights.SequenceEqual(dial.Weights), "preserve");
+    for (int k = 0; k < 8; k++)
+    {
+        Check(Math.Abs(widths[k]*dial.Total - dial.Weights[k]*360) < 1e-8, "area");
+        if (dial.Weights[k]*100 > dial.Total*12) Check(copies[k] == 2, "split");
+    }
+    Check((widths[0] > 0) == (weights[0] > 0), "Resurrection eligibility");
+    cases++;
+}
+int[] input = new int[8];
+for (int value = 0; value < 823543; value++)
+{
+    int rest = value;
+    for (int j = 0; j < 7; j++) { input[j] = rest % 7; rest /= 7; }
+    Verify(input);
+}
+for (int value = 0; value < 65536; value++)
+{
+    int[] edge = {0, 1, 12, 100};
+    for (int j = 0; j < 8; j++) input[j] = edge[(value >> (j*2)) & 3];
+    Verify(input);
+}
+var wheel = new Wheel(Rules.Defaults);
+Check(wheel.Total == 100 && wheel.Length == 12 && wheel.Weights.SequenceEqual(new[]{4,10,17,18,10,17,22,2}), "rates");
+Check(new Wheel(new int[8]).Weights.SequenceEqual(new[]{0,1,0,0,0,0,1,0}), "empty fallback");
+Check(new Wheel(new[]{0,0,0,0,0,0,0,93}).Weights.SequenceEqual(new[]{0,0,0,0,0,0,93,93}), "single fallback");
+var threshold = new Wheel(new[]{12,13,75,0,0,0,0,0});
+Check(threshold.Kinds.Count(k=>k==0)==1 && threshold.Kinds.Count(k=>k==1)==2, "strict split threshold");
+Check(!Rules.Autopilot(true, 5.99, 3) && Rules.Autopilot(true, 6, 3) && Rules.Autopilot(false, 3, 3), "control handoff");
+Check(!Rules.CanBite(true, 12, 3) && !Rules.CanBite(false, 5.99, 3) && Rules.CanBite(false, 6, 3), "bite gating");
+foreach (double start in new[]{0d, 3000000d, 4294967d})
+    Check(Rules.CanBite(false, start, start - 10), "immediate bite");
+Check(!Rules.CanBite(false, 1, 4294966) && Rules.CanBite(false, 2, 4294966), "bite wrap");
+Check(wheel.Kinds.SequenceEqual(new[] {0,4,2,6,3,5,7,1,6,2,5,3}), "art order");
+foreach (var dial in new[] { wheel, new Wheel(new[]{100,1,0,0,0,0,0,0}), new Wheel(new[]{12,10,78,0,0,0,0,0}) })
+{
+    Verify(dial.Weights);
+    var hits = new int[dial.Length];
+    var mean = new double[dial.Length];
+    for (int i = 0; i < 500000; i++)
+    {
+        int j = dial.Draw(random);
+        double stop = dial.Stop(j,random);
+        hits[j]++;
+        mean[j] += Math.IEEERemainder(stop-dial.Axis(j),360)/dial.Width(j);
+        Check(dial.At(stop) == j, "stop");
+    }
+    for (int j = 0; j < hits.Length; j++)
+    {
+        double expected = 500000 * dial.Width(j)/360;
+        Check(Math.Abs(hits[j]-expected) < 5*Math.Sqrt(expected), "weighted draw");
+        Check(Math.Abs(mean[j]) < 1.3*Math.Sqrt(hits[j]), "stop bias");
+        double last = 0;
+        for (int frame = 0; frame <= 270; frame++)
+        {
+            double a = Rules.Angle(dial.Axis(j), frame / 60d);
+            Check(a >= last, "reverse movement");
+            last = a;
+        }
+        Check(dial.At(last) == j, "landing");
+    }
+}
+for (int i = 0; i < 60; i++)
+    Check(Rules.Pegs(30*i+14.999) == i && Rules.Pegs(30*i+15.001) == i+1, "peg");
+for (int hp = 0; hp <= 100; hp++)
+    Check(hp - Rules.BiteDamage(hp) == Math.Min(hp,Math.Max(10,hp-2)), "bite floor");
+Check(Rules.AcceptSpin(Phase.Waiting, 4, 4, 7, 7, true, false, 9.9), "valid request");
+Check(!Rules.AcceptSpin(Phase.Waiting, 4, 4, 7, 8, true, false, 2), "wrong sender");
+Check(!Rules.AcceptSpin(Phase.Waiting, 4, 3, 7, 7, true, false, 2), "stale serial");
+Check(!Rules.AcceptSpin(Phase.Spinning, 4, 4, 7, 7, true, false, 2), "duplicate request");
+Check(!Rules.AcceptSpin(Phase.Waiting, 4, 4, 7, 7, false, false, 2), "revived");
+Check(!Rules.AcceptSpin(Phase.Waiting, 4, 4, 7, 7, true, false, 10), "late request");
+var q = new DeathQueue<int>();
+Check(q.Admit(8, 3, false, true, 0) && !q.Holding(0), "first");
+Check(q.Admit(9, 3, false, true, 2) && q.Admit(7, 3, true, true, 3), "queue");
+Check(!q.Admit(4, 3, true, true, 4) && q.Used == 3 && q.Count == 3, "cap");
+Check(q.Next() == 8 && q.Next() == 9 && q.Next() == 7, "order");
+Check(q.Holding(42.999) && !q.Holding(43), "timeout");
+q.Release();
+q.ResetCount();
+Check(!q.Admit(2, 1, true, false, 0) && q.Used == 0 && !q.Holding(0), "opt out");
+Check(q.Admit(2, 1, true, true, 4294966) && q.Holding(4) && !q.Holding(40), "Photon wrap");
+q.Release();
+Check(!q.Holding(5), "revived");
+var seats = new DeathQueue<int>();
+Check(seats.Admit(1,3,false,true,0,"a",1) && !seats.Admit(1,3,false,true,1,"a",1) && seats.Used == 1, "one spin each");
+Check(!seats.Admit(1,3,true,true,2,"a",1) && !seats.Holding(2), "no hold without a spin of your own");
+Check(seats.Admit(2,3,false,true,3,"b",1) && seats.Admit(3,3,false,true,4,"c",1) && !seats.Admit(4,3,false,true,5,"d",1), "team cap");
+seats.ResetCount();
+Check(seats.Admit(1,3,false,true,6,"a",2) && seats.Admit(1,3,false,true,7,"a",2) && !seats.Admit(1,3,false,true,8,"a",2), "two each");
+for (int i = 0; i < Tunes.Count; i++)
+{
+    var tune = Tunes.Get(i);
+    Check(tune.Length > 14*Tunes.Hz && tune.All(x => Math.Abs(x) <= .951) && Math.Abs(tune[0]-tune[^1]) < .01, "tune " + i);
+}
+Check(Rules.TunePosition(Phase.Waiting, 0, 3) == 3 && Math.Abs(Rules.TunePosition(Phase.Spinning, 3, 2) - 5.38) < 1e-9 &&
+      Math.Abs(Rules.TunePosition(Phase.Spinning, 3, 4) - 8.14) < 1e-9, "tune position");
+var late = new DeathQueue<int>();
+late.Hold(5); late.Hold(9);
+Check(late.Holding(44.9) && !late.Holding(45) && late.Used == 0, "hold without a spin");
+Check(Rules.Insurance(0,12)==3 && Rules.Insurance(5,12)==8 && Rules.Insurance(25,12)==12, "insurance");
+Check(Rules.Tax(0,10,5)==0 && Rules.Tax(5,0,5)==0 && Rules.Tax(1,8,5)==1 &&
+      Rules.Tax(20,8,5)==1 && Rules.Tax(21,8,5)==2 && Rules.Tax(100,2,5)==2, "tax");
+var claimed = new Wheel(Rules.Defaults).Without(Prize.LifeInsurance);
+Check(claimed.Total == 90 && !claimed.Kinds.Contains((int)Prize.LifeInsurance), "insurance leaves the wheel");
+for (int i = 0; i < Rules.Defaults.Length; i++)
+    if (i != (int)Prize.LifeInsurance)
+        Check(Math.Abs(Enumerable.Range(0, claimed.Length).Where(j => claimed.Kinds[j] == i).Sum(claimed.Width) - 360d * Rules.Defaults[i] / 90) < 1e-9, "proportions");
+for (int i = 0; i < claimed.Length; i++) Check(claimed.Kinds[i] != claimed.Kinds[(i+1)%claimed.Length], "neighbours after insurance");
+var onlyPair = new Wheel(new[] {0,5,0,0,0,0,5,0});
+Check(ReferenceEquals(onlyPair, onlyPair.Without(Prize.LifeInsurance)), "no fallback loop");
+Console.WriteLine($"Passed {cases} layouts, 1.5M seeded draws, landings, boundaries, pegs, bite floor and cooldown, autopilot, requests, queue, cap, timeout, wrap and money.");

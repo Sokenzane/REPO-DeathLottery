@@ -1,0 +1,11 @@
+# Changelog
+
+[1.0.0](#100---2026-12-22)
+
+## [1.0.0] - 2026-12-22
+
+### Added
+
+- Spin a shared wheel after a death in solo or multiplayer. Eight prizes include a second chance at 25 HP, a minute as a ghost and a 2% chance to become the Exquisite Corpse.
+- Each player gets one spin per level, with three at most for the team. Set both limits and the weight of each prize. Wedge widths show the odds. Choose your own volume, language and wheel size while alive.
+- Earn Jackpot with Taxman Contracts 1.8.0. The optional test menu lets the host try each prize.

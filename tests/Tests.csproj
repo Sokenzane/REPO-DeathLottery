@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <NuGetAudit>false</NuGetAudit>
+    <Authors>Sokenzane</Authors>
+  </PropertyGroup>
+  <ItemGroup><Compile Include="../src/Rules.cs" Link="Rules.cs" /><Compile Include="../src/Tunes.cs" Link="Tunes.cs" /></ItemGroup>
+</Project>
