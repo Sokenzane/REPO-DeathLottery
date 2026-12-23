@@ -1,6 +1,12 @@
 # Changelog
 
-[1.0.0](#100---2026-12-22)
+[1.0.1](#101---2026-12-23) · [1.0.0](#100---2026-12-22)
+
+## [1.0.1] - 2026-12-23
+
+### Fixed
+
+- In multiplayer, only the host's game knew about ghosts, the Exquisite Corpse, booby-trapped valuables and Last Will marks. Other players could not steer their head, see the monster or see the marks. Everyone in the game needs 1.0.1.
 
 ## [1.0.0] - 2026-12-22
 

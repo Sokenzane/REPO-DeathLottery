@@ -5,5 +5,5 @@
     <NuGetAudit>false</NuGetAudit>
     <Authors>Sokenzane</Authors>
   </PropertyGroup>
-  <ItemGroup><Compile Include="../src/Rules.cs" Link="Rules.cs" /><Compile Include="../src/Tunes.cs" Link="Tunes.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../src/Rules.cs" Link="Rules.cs" /><Compile Include="../src/Tunes.cs" Link="Tunes.cs" /><Compile Include="../src/Snapshot.cs" Link="Snapshot.cs" /></ItemGroup>
 </Project>

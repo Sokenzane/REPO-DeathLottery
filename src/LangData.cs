@@ -2,7 +2,6 @@ using System.Collections.Generic;
 
 namespace DeathLottery
 {
-    internal enum Outcome { Revived, Paid, Ghost, Taxed, Called, Trapped, Nothing, Alive, Left, NoHead, Unsafe, Empty, Broke, NoEnemy, NoLoot, Error, Loose, Wipe, Claimed }
 
     internal static partial class Lang
     {

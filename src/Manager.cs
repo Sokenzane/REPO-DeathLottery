@@ -6,40 +6,6 @@ using UnityEngine;
 
 namespace DeathLottery
 {
-    [Serializable]
-    internal sealed class Mark
-    {
-        public int Id;
-        public bool Corpse;
-        public int Seconds = 60;
-        public Place Place;
-        public Vector3 Pos;
-        public double Start;
-    }
-
-    [Serializable]
-    internal sealed class Snapshot
-    {
-        public int Level, Revision, Left, Jackpots, Serial, Actor, Index, Amount, Extracted, Tune;
-        public bool Enabled, Test, Held;
-        public int[] Weights = Rules.Defaults;
-        public double Stop, Waited;
-        [NonSerialized] internal Wheel Dial;
-        internal Wheel Layout => Dial ??= new Wheel(Weights);
-        internal void Use(Wheel wheel)
-        {
-            Dial = wheel;
-            Weights = wheel.Weights;
-        }
-        public string Name = "", Monster = "", Valuable = "";
-        public Phase Phase;
-        public double Start;
-        public Outcome Result;
-        public List<Mark> Ghosts = new List<Mark>(), Traps = new List<Mark>(), Pings = new List<Mark>();
-        internal double Age => Rules.Age(Manager.Clock, Start);
-        internal int Kind => Layout.Kinds[Index];
-    }
-
     internal sealed partial class Manager : MonoBehaviour, Photon.Realtime.IOnEventCallback
     {
         sealed class Ticket

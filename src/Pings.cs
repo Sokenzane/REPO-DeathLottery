@@ -8,7 +8,6 @@ using Object = UnityEngine.Object;
 
 namespace DeathLottery
 {
-    internal enum Place { None, Machine, Safe, Dealer }
 
     /// <summary>
     /// Fixed props from the optional Vending Machines, Safe Cracking and Black Market mods. They have no Photon

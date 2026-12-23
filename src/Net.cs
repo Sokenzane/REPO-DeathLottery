@@ -10,7 +10,7 @@ namespace DeathLottery
     internal sealed partial class Manager
     {
         const byte Code = 168;
-        const string Tag = "DeathLottery/2";
+        const string Tag = "DeathLottery/3";
         const int Sync = 0, Hello = 1, SpinRequest = 2, PingRequest = 3, MoveRequest = 4, Destination = 5,
             HopRequest = 6, BiteRequest = 7, ChompEvent = 8;
         int nonce;
@@ -48,7 +48,8 @@ namespace DeathLottery
             syncAt = Time.unscaledTime + 1;
             if (!SemiFunc.IsMultiplayer()) return;
             State.Revision++;
-            Send(ReceiverGroup.Others, true, Tag, State.Level, Sync, reply, JsonUtility.ToJson(State));
+            var parts = Wire.Pack(State);
+            Send(ReceiverGroup.Others, true, Tag, State.Level, Sync, reply, parts[0], parts[1], parts[2]);
         }
 
         void NetworkTick()
@@ -89,19 +90,19 @@ namespace DeathLottery
                     if (op == PingRequest && d[3] is Vector3 aim) Ping(ev.Sender, aim);
                     return;
                 }
-                if (ev.Sender != PhotonNetwork.MasterClient?.ActorNumber || d.Length != 5 || level == 0) return;
+                if (ev.Sender != PhotonNetwork.MasterClient?.ActorNumber || d.Length != (op == Sync ? 7 : 5) || level == 0) return;
                 if (op == ChompEvent && level == State.Level && d[3] is int biter && d[4] is int victim)
                     Chomp(biter, victim);
                 if (op == Destination && level == State.Level && d[3] is int actor && d[4] is Vector3 pos)
                     destinations[actor] = (pos, Clock);
-                if (op != Sync || !(d[3] is int reply) || !(d[4] is string json)) return;
+                if (op != Sync || !(d[3] is int reply) || !(d[4] is int[] ints) || !(d[5] is double[] numbers) || !(d[6] is string[] texts)) return;
                 // The first snapshot must answer this scene's challenge, even on a replay of the same level.
                 if (State.Level == 0 ? reply != nonce : State.Level != level) return;
-                var s = JsonUtility.FromJson<Snapshot>(json);
-                if (s == null || s.Level != level || s.Revision <= State.Revision || s.Weights == null || s.Tune < 0 || s.Tune >= Tunes.Count ||
-                    s.Weights.Length != Rules.Defaults.Length || s.Weights.Any(x => x < 0 || x > 100) ||
+                var s = Wire.Unpack(level, ints, numbers, texts);
+                if (s == null || s.Revision <= State.Revision || s.Tune < 0 || s.Tune >= Tunes.Count ||
+                    s.Weights.Any(x => x < 0 || x > 100) ||
                     !(s.Stop >= 0 && s.Stop < 360) || (s.Phase != Phase.Idle && s.Layout.At(s.Stop) != s.Index) ||
-                    s.Index < 0 || s.Index >= s.Layout.Length || s.Traps == null || s.Ghosts == null || s.Pings == null) return;
+                    s.Index < 0 || s.Index >= s.Layout.Length) return;
                 received = Time.unscaledTime;
                 State = s;
                 if (!s.Enabled) CleanUp();

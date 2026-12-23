@@ -138,4 +138,32 @@ for (int i = 0; i < Rules.Defaults.Length; i++)
 for (int i = 0; i < claimed.Length; i++) Check(claimed.Kinds[i] != claimed.Kinds[(i+1)%claimed.Length], "neighbours after insurance");
 var onlyPair = new Wheel(new[] {0,5,0,0,0,0,5,0});
 Check(ReferenceEquals(onlyPair, onlyPair.Without(Prize.LifeInsurance)), "no fallback loop");
+var sent = new Snapshot { Revision=7, Left=2, Jackpots=1, Serial=3, Actor=4, Index=5, Amount=6, Extracted=8, Tune=1, Enabled=true, Held=true,
+    Weights=new[]{1,2,3,4,5,6,7,8}, Stop=12.5, Waited=1.25, Start=99.5, Name="Zoé", Monster="M", Valuable="V", Phase=Phase.Result, Result=Outcome.Claimed };
+sent.Ghosts.Add(new Mark { Id=4, Corpse=true, Seconds=30, Start=98 });
+sent.Traps.Add(new Mark { Id=1001, Start=97 });
+sent.Pings.Add(new Mark { Id=-9, Place=Place.Dealer, Pos=new UnityEngine.Vector3(1.5f,-2,3), Start=96 });
+sent.Pings.Add(new Mark { Id=1002, Start=95 });
+var parts = Wire.Pack(sent);
+var got = Wire.Unpack(11, (int[])parts[0], (double[])parts[1], (string[])parts[2]);
+string Text(object x) => System.Text.Json.JsonSerializer.Serialize(x, new System.Text.Json.JsonSerializerOptions { IncludeFields = true });
+sent.Level = 11;
+Check(got != null && got.Ghosts.Count == 1 && got.Traps.Count == 1 && got.Pings.Count == 2 && Text(got) == Text(sent), "snapshot round trip");
+Check(Wire.Unpack(11, ((int[])parts[0])[..^1], (double[])parts[1], (string[])parts[2]) == null, "short snapshot");
+var broken = (double[])((double[])parts[1]).Clone(); broken[^1] = double.NaN;
+Check(Wire.Unpack(11, (int[])parts[0], broken, (string[])parts[2]) == null, "bad number");
 Console.WriteLine($"Passed {cases} layouts, 1.5M seeded draws, landings, boundaries, pegs, bite floor and cooldown, autopilot, requests, queue, cap, timeout, wrap and money.");
+
+// Stand-ins for the two game types Snapshot.cs needs.
+namespace UnityEngine
+{
+    struct Vector3
+    {
+        public float x, y, z;
+        public Vector3(float x, float y, float z) { this.x = x; this.y = y; this.z = z; }
+    }
+}
+namespace DeathLottery
+{
+    static class Manager { internal static double Clock => 0; }
+}
