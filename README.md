@@ -4,8 +4,6 @@
 
 # Death Lottery
 
-[How to spin](#how-to-spin) · [Prizes](#prizes) · [Last Will](#last-will) · [Exquisite Corpse](#exquisite-corpse) · [Language](#language) · [Settings](#settings) · [For other mods](#for-other-mods) · [AI disclosure](#ai-disclosure) · [Source and license](#source-and-license)
-
 A teammate dies. A wheel lights up on everyone's screen. One spin could bring them back, pay the team or send a hungry monster straight to the body.
 
 **Everyone needs Death Lottery.** Works in solo and multiplayer. The host sets the rules. Each player controls their own language, volume and wheel size while alive.
@@ -13,6 +11,11 @@ A teammate dies. A wheel lights up on everyone's screen. One spin could bring th
 ## How to spin
 
 Press **Jump** to spin. The wheel shows your current keyboard or controller binding. After ten seconds it spins by itself. If you leave, the team still gets the result.
+
+Each player gets **one spin per level** and the team gets **three** at most by default.
+
+<details>
+<summary>Who sees the wheel, spin limits and solo runs</summary>
 
 Each wheel plays one of two original tunes at random, a cursed fairground waltz or a game show theme. Everyone hears the same one in sync.
 
@@ -22,7 +25,14 @@ Each player gets **one spin per level** and the team gets **three** at most by d
 
 Even the last player gets a turn if a spin is available. Resurrection can save a solo run. The game waits up to 40 seconds in total for outstanding spins when everyone is dead.
 
+</details>
+
 ## Prizes
+
+Eight prizes, from a 4% chance to come back with 25 HP to a monster called to the death spot.
+
+<details>
+<summary>The eight prizes and their chances</summary>
 
 A wider wedge gives you a better chance. The default wheel has twelve wedges. The table adds up the chances for each prize.
 
@@ -37,25 +47,36 @@ A wider wedge gives you a better chance. The default wheel has twelve wedges. Th
 | Nothing | 22% | Better luck next life. |
 | Exquisite Corpse | 2% | Your head grows wind-up teeth and chases your teammates for 30 seconds. |
 
-## Last Will
+</details>
+
+<details>
+<summary>Last Will: pilot your head and mark loot</summary>
 
 Use your movement controls to steer your floating head. Aim at a valuable, an item or a prop within 25 metres and press **Grab** to mark it. It lights up for eight seconds, gets highlighted on every screen and goes on the map. A sound and a message confirm the mark. Walls and closed doors block your aim. Wait three seconds between marks. Use **Interact** to switch between your head and spectating. Revival ends Last Will early.
 
 With my other mods installed, you can also mark vending machines from [Vending Machines](https://thunderstore.io/c/repo/p/Sokenzane/VendingMachines/), safes from [Safe Cracking](https://thunderstore.io/c/repo/p/Sokenzane/SafeCracking/) and the dealer from [Black Market](https://thunderstore.io/c/repo/p/Sokenzane/BlackMarket/). Their name and distance show on every screen.
 
-## Exquisite Corpse
+</details>
+
+<details>
+<summary>Exquisite Corpse: the 2% wedge</summary>
 
 Land on the thin gold wedge and take your new teeth for a spin. Use your movement controls to run, **Jump** to hop and **Grab** to bite the nearest teammate within 1.2 metres. A bite gives them a nudge and costs up to 2 HP. It can’t take them below 10 HP. Give the jaws three seconds to wind up again.
 
 Stop steering for three seconds or switch views with **Interact** and your head takes over. It follows the closest teammate it can reach within 20 metres, or wanders and honks. Teammates can grab it, carry it to extraction or throw it. It wriggles but can’t bite while held. Revival ends the effect. If everyone is dead when the wheel stops, you just get the card.
 
-## Language
+</details>
 
-Set `Language` in **1. General** to `Auto`, `English` or `French`. Auto follows the game and uses English outside French. You can switch during play.
+## Installation
 
-## Settings
+Use a mod manager (r2modman, Thunderstore Mod Manager): it also installs BepInEx. By hand, copy `DeathLottery.dll` into `BepInEx/plugins/`.
+
+## Configuration
 
 Edit `BepInEx/config/Sokenzane.DeathLottery.cfg` or use REPOConfig.
+
+<details>
+<summary>All settings, chances and wedges</summary>
 
 | Section | Settings |
 |---|---|
@@ -68,13 +89,32 @@ The host’s weights, spin limits and last-death setting take effect next level.
 
 Prizes over 12% get two equal wedges. The wheel splits a smaller prize too if needed to keep matching neighbours apart. If only one prize is enabled, it shares the wheel equally with Nothing. If only Nothing is enabled or every weight is zero, Nothing shares the wheel with Life Insurance.
 
+</details>
+
+<details>
+<summary>Language: English and French</summary>
+
+Set `Language` in **1. General** to `Auto`, `English` or `French`. Auto follows the game and uses English outside French. You can switch during play.
+
+</details>
+
+<details>
+<summary>Test menu (off by default)</summary>
+
 Enable the test menu and press **PageDown**, or open the optional Sokenzane Dev Hub with **F9**. Use ↑ / ↓ to choose, ← / → to pick a test result and Enter to run it. The host can spin without dying, try effects, die for real, revive and reset the spin limits and Life Insurance. Test effects can change the run. Testing Resurrection, Last Will or Exquisite Corpse kills you first, then the wheel lands on it. In solo, the game waits until a Last Will or Exquisite Corpse test ends.
 
-## For other mods
+</details>
+
+## With other mods
+
+<details>
+<summary>Jackpot contract and API</summary>
 
 [Taxman Contracts](https://thunderstore.io/c/repo/p/Sokenzane/TaxmanContracts/) 1.8.0 adds **Jackpot**. Land on Resurrection to earn a base reward of $10K. The Taxman never offers Jackpot alongside No Casualties. Test spins and direct effects do not count. A real death from the test menu does count.
 
 `DeathLottery.DeathLotteryApi` exposes `IsEnabled()`, `SpinsLeft()` (-1 while the level starts), `JackpotCount()` and `JackpotPossible()` on the host.
+
+</details>
 
 ## AI disclosure
 
