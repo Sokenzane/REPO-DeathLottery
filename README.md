@@ -110,7 +110,7 @@ Enable the test menu and press **PageDown**, or open the optional Sokenzane Dev 
 <details>
 <summary>Jackpot contract and API</summary>
 
-[Taxman Contracts](https://thunderstore.io/c/repo/p/Sokenzane/TaxmanContracts/) 1.8.0 adds **Jackpot**. Land on Resurrection to earn a base reward of $10K. The Taxman never offers Jackpot alongside No Casualties. Test spins and direct effects do not count. A real death from the test menu does count.
+[Taxman Contracts](https://thunderstore.io/c/repo/p/Sokenzane/TaxmanContracts/) adds **Jackpot**. Land on Resurrection to earn a base reward of $25K. The contract is rare: 5% of the levels where it can be played, by default. Version 1.8.0 paid $10K and offered it more often. The Taxman never offers Jackpot alongside No Casualties. Test spins and direct effects do not count. A real death from the test menu does count.
 
 `DeathLottery.DeathLotteryApi` exposes `IsEnabled()`, `SpinsLeft()` (-1 while the level starts), `JackpotCount()` and `JackpotPossible()` on the host.
 

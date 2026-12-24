@@ -73,7 +73,13 @@ namespace DeathLottery
 
         static TMP_FontAsset GameFont()
         {
-            const string sample = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789éèêàâçîôùÉÈÊÀÂÇÎÔÙ$'!?%";
+            const string sample = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789éèêàâçîôùÉÈÊÀÂÇÎÔÙ$'!?%[]";
+            // The game's own display font, the one on its health and item texts.
+            foreach (var ui in new SemiUI[] { ItemInfoUI.instance, HealthUI.instance })
+            {
+                var own = ui ? ui.GetComponent<TextMeshProUGUI>() : null;
+                if (own && own.font && own.font.HasCharacters(sample, out uint[] _, true, true)) return own.font;
+            }
             var fonts = Resources.FindObjectsOfTypeAll<TMP_FontAsset>();
             var latin = fonts.FirstOrDefault(f => f && f.name == "LiberationSans SDF");
             if (latin && latin.HasCharacters(sample, out uint[] _, false, false)) return latin;
@@ -92,7 +98,6 @@ namespace DeathLottery
             text.textWrappingMode = TextWrappingModes.NoWrap;
             text.overflowMode = TextOverflowModes.Ellipsis;
             text.alignment = TextAlignmentOptions.Center;
-            text.fontStyle = FontStyles.Bold;
             text.enableAutoSizing = true;
             text.fontSizeMax = max;
             text.fontSizeMin = 14;
@@ -101,6 +106,18 @@ namespace DeathLottery
             text.outlineWidth = .21f;
             return text;
         }
+
+        /// <summary>A line of help on the scene: warm white, thin black edge, keys in yellow.</summary>
+        static void Discreet(TextMeshProUGUI text)
+        {
+            text.richText = true;
+            text.color = new Color32(241, 238, 228, 255);
+            text.outlineColor = new Color32(0, 0, 0, 255);
+            text.outlineWidth = .16f;
+        }
+
+        // Player names can hold anything: keep them from being read as formatting.
+        static string Plain(string name) => (name ?? "").Replace('<', '(').Replace('>', ')');
 
         internal WheelView()
         {
@@ -130,16 +147,18 @@ namespace DeathLottery
                 lamps = Picture(rotor, bulbsA, 1024);
                 Picture(wheel, Art("hub"), 384);
                 pointer = Picture(wheel, Art("pointer"), 256, 0, 492).rectTransform;
-                title = Label(root, 457, 1200, 94, 0xFFF0C8, 74);
-                prompt = Label(root, -450, 1060, 82, 0xFFCE72, 50);
+                title = Label(root, 457, 1200, 124, 0xFFF0C8, 86);
+                prompt = Label(root, -450, 1060, 82, 0xF1EEE4, 54);
+                Discreet(prompt);
                 panel = Picture(root, Art("card", 64), 838).rectTransform;
                 panel.sizeDelta = new Vector2(838, 250);
                 panel.GetComponent<Image>().type = Image.Type.Sliced;
                 resultBadge = Picture(panel, atlas[0], 158, -278);
-                owner = Label(panel, 68, 520, 36, 0xFFCE72, 27, 90);
-                heading = Label(panel, 12, 520, 76, 0x71FFCB, 61, 90);
-                detail = Label(panel, -55, 534, 48, 0xFFF0C8, 32, 90);
-                countdown = Label(root, -378, 1150, 52, 0xBEF6FF, 32);
+                owner = Label(panel, 70, 520, 46, 0xFFCE72, 32, 90);
+                heading = Label(panel, 10, 520, 100, 0x71FFCB, 70, 90);
+                detail = Label(panel, -57, 534, 54, 0xFFF0C8, 37, 90);
+                countdown = Label(root, -378, 1150, 52, 0xF1EEE4, 34);
+                Discreet(countdown);
                 music = new Music(root.gameObject);
             }
             catch { Dispose(); throw; }
@@ -188,15 +207,16 @@ namespace DeathLottery
         static string Key(InputKey input)
         {
             string key = InputManager.instance ?
-                InputManager.instance.InputDisplayGet(input, KeyType.InputKey, default, null, 0).ToUpperInvariant() : input.ToString();
-            return key switch
+                InputManager.instance.InputDisplayGet(input, KeyType.InputKey, default, null, 0) : input.ToString();
+            key = key.ToUpperInvariant() switch
             {
-                "LEFT BUTTON" => T("LEFT CLICK", "CLIC GAUCHE"),
-                "RIGHT BUTTON" => T("RIGHT CLICK", "CLIC DROIT"),
-                "MIDDLE BUTTON" => T("MIDDLE CLICK", "CLIC MOLETTE"),
-                "SPACE" => T("SPACE", "ESPACE"),
+                "LEFT BUTTON" => T("Left click", "Clic gauche"),
+                "RIGHT BUTTON" => T("Right click", "Clic droit"),
+                "MIDDLE BUTTON" => T("Middle click", "Clic molette"),
+                "SPACE" => T("Space", "Espace"),
                 _ => key
             };
+            return "<color=#FFFB00>[" + key + "]</color>";
         }
 
         internal void Show(Snapshot state, int seconds, bool mine, bool corpse, string note)
@@ -217,13 +237,13 @@ namespace DeathLottery
             panel.gameObject.SetActive(result);
             countdown.gameObject.SetActive(seconds > 0);
             countdown.rectTransform.anchoredPosition = dial ? new Vector2(-half + 265, -316) : new Vector2(0, 430);
-            countdown.rectTransform.sizeDelta = new Vector2(dial ? 490 : 1150, 96);
+            countdown.rectTransform.sizeDelta = new Vector2(dial ? 490 : 1150, 150);
             if (seconds > 0)
                 countdown.text = corpse ? T(
-                    $"Exquisite Corpse   {seconds}s    {Key(InputKey.Grab)}  Bite    {Key(InputKey.Jump)}  Hop",
-                    $"Cadavre exquis   {seconds} s    {Key(InputKey.Grab)}  Mordre    {Key(InputKey.Jump)}  Sauter") :
-                    T($"Last Will   {seconds}s    {Key(InputKey.Grab)}  Ping", $"Dernière volonté   {seconds} s    {Key(InputKey.Grab)}  Signaler");
-            if (seconds > 0 && note != "") countdown.text += "\n" + note;
+                    $"Exquisite Corpse   {seconds} s\n{Key(InputKey.Grab)} bite    {Key(InputKey.Jump)} hop",
+                    $"Cadavre exquis   {seconds} s\n{Key(InputKey.Grab)} mordre    {Key(InputKey.Jump)} sauter") :
+                    T($"Last Will   {seconds} s\nPress {Key(InputKey.Grab)} to ping", $"Dernière volonté   {seconds} s\nAppuie sur {Key(InputKey.Grab)} pour signaler");
+            if (seconds > 0 && note != "") countdown.text += "\n" + Plain(note);
             bool changed = previousSerial != state.Serial;
             double age = state.Age;
             int ticks = 0;
@@ -232,16 +252,16 @@ namespace DeathLottery
                 Layout(state.Layout);
                 disc.Animate();
                 title.rectTransform.anchoredPosition = new Vector2(x, large ? 457 : offset + size / 2 + (twoLines ? 61 : 42));
-                title.rectTransform.sizeDelta = new Vector2(large ? 1300 : 2 * inset - 24, large ? 92 : twoLines ? 80 : 48);
-                title.fontSizeMax = large ? 74 : 33;
+                title.rectTransform.sizeDelta = new Vector2(large ? 1300 : 2 * inset - 24, large ? 124 : twoLines ? 104 : 62);
+                title.fontSizeMax = large ? 86 : 38;
                 title.fontSizeMin = prompt.fontSizeMin = twoLines ? 11 : 14;
                 string gap = twoLines ? "\n" : " ";
                 title.text = T(state.Name + "'s" + gap + "last spin", "Dernier tour de" + gap + state.Name).ToUpperInvariant();
                 prompt.rectTransform.anchoredPosition = new Vector2(x, large ? -450 : offset - size / 2 - (twoLines ? 46 : 34));
-                prompt.rectTransform.sizeDelta = new Vector2(large ? 1100 : 2 * inset - 24, large ? 80 : twoLines ? 72 : 42);
-                prompt.fontSizeMax = large ? 50 : 25;
-                prompt.text = mine ? Key(InputKey.Jump) + T("   SPIN", "   TOURNER") :
-                    T("Waiting for", "En attente de") + gap + state.Name;
+                prompt.rectTransform.sizeDelta = new Vector2(large ? 1100 : 2 * inset - 24, large ? 80 : twoLines ? 84 : 46);
+                prompt.fontSizeMax = large ? 54 : 28;
+                prompt.text = mine ? T($"Press {Key(InputKey.Jump)} to spin", $"Appuie sur {Key(InputKey.Jump)} pour tourner") :
+                    T("Waiting for", "En attente de") + gap + Plain(state.Name);
                 wheel.anchoredPosition = new Vector2(x, large ? -10 : offset);
                 wheel.localScale = Vector3.one * (size / 1024);
                 double angle = state.Phase == Phase.Waiting ? 0 : Rules.Angle(state.Stop, age);
