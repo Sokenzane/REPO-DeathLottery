@@ -1,6 +1,12 @@
 # Changelog
 
-[1.0.1](#101---2026-12-23) · [1.0.0](#100---2026-12-22)
+[1.0.2](#102---2026-12-24) · [1.0.1](#101---2026-12-23) · [1.0.0](#100---2026-12-22)
+
+## [1.0.2] - 2026-12-24
+
+### Changed
+
+- The wheel, its results and the ghost controls use the game's own font. Keys are yellow in the ghost controls and under the wheel.
 
 ## [1.0.1] - 2026-12-23
 
