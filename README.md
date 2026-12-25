@@ -4,7 +4,9 @@
 
 # Death Lottery
 
-A teammate dies. A wheel lights up on everyone's screen. One spin could bring them back, pay the team or send a hungry monster straight to the body.
+**Adds a wheel to spin when you die. Come back to life, win cash for the team, or send them a monster.**
+
+When someone dies, the wheel lights up on everyone's screen, so the whole team watches it land. If it lands on the monster, one comes straight to the body.
 
 **Everyone needs Death Lottery.** Works in solo and multiplayer. The host sets the rules. Each player controls their own language, volume and wheel size while alive.
 
