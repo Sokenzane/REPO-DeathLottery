@@ -60,14 +60,14 @@ namespace DeathLottery
         }
     }
 
-    internal sealed class DevMenu : MonoBehaviour
+    internal sealed partial class DevMenu : MonoBehaviour
     {
         internal static DevMenu Instance;
         internal bool IsOpen;
         const int Count = 12;
         int choice, forced = -1;
         string status = "";
-        static readonly Color Accent = new Color(.74f, 1, .24f); // the plinth of the icon
+        internal static readonly Color Accent = new Color(.74f, 1, .24f); // the plinth of the icon
         void Awake() => Instance = this;
 
         string Pick => forced < 0 ? T("Random", "Au hasard") : Name(forced);
@@ -106,6 +106,15 @@ namespace DeathLottery
             var rows = new DevPanel.Row[Count];
             rows[0] = DevPanel.Row.Choice(Action(0), Pick);
             for (int i = 1; i < Count; i++) rows[i] = Action(i);
+            DevPanel.Draw("Death Lottery", Accent, null, rows, choice, !s.Enabled ? T("Disabled", "Désactivé") :
+                Manager.Host ? null : T("Host only", "Hôte seulement"), status, Info(),
+                T("Up/Down choose   Left/Right prize   Enter run   ", "Haut/Bas choisir   Gauche/Droite lot   Entrée lancer   ") + ModConfig.DevMenuKey.Value);
+        }
+
+        internal IEnumerable<string> Info()
+        {
+            if (!Manager.InLevel || !Manager.Instance) return null;
+            var s = Manager.Instance.State;
             string phase = s.Phase switch
             {
                 Phase.Waiting => "attente", Phase.Spinning => "rotation", Phase.Result => "résultat", _ => "repos"
@@ -116,7 +125,7 @@ namespace DeathLottery
                 string Rate(int k) => $"{Name(k)} {100d*layout.Weights[k]/layout.Total:0.##}%";
                 return Rate(first) + "   " + Rate(first+1) + "   " + Rate(first+2) + "   " + Rate(first+3);
             }
-            var info = new List<string>
+            return new List<string>
             {
                 T($"Phase {s.Phase}   Spins left {s.Left}   Hold {s.Held}   Banked ${s.Extracted}K",
                   $"Phase {phase}   Tours restants {s.Left}   Sursis {(s.Held ? "oui" : "non")}   Butin {s.Extracted} k$"),
@@ -125,9 +134,6 @@ namespace DeathLottery
                 T("Resurrection, Last Will and Exquisite Corpse kill you first.", "Résurrection, Dernière volonté et Cadavre exquis te tuent d'abord."),
                 T("Test spins and direct effects never count for Jackpot.", "Tours de test et effets directs exclus du Jackpot.")
             };
-            DevPanel.Draw("Death Lottery", Accent, null, rows, choice, !s.Enabled ? T("Disabled", "Désactivé") :
-                Manager.Host ? null : T("Host only", "Hôte seulement"), status, info,
-                T("Up/Down choose   Left/Right prize   Enter run   ", "Haut/Bas choisir   Gauche/Droite lot   Entrée lancer   ") + ModConfig.DevMenuKey.Value);
         }
     }
 }

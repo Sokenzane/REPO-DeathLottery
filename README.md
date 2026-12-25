@@ -103,7 +103,7 @@ Set `Language` in **1. General** to `Auto`, `English` or `French`. Auto follows 
 <details>
 <summary>Test menu (off by default)</summary>
 
-Enable the test menu and press **PageDown**, or open the optional Sokenzane Dev Hub with **F9**. Use ↑ / ↓ to choose, ← / → to pick a test result and Enter to run it. The host can spin without dying, try effects, die for real, revive and reset the spin limits and Life Insurance. Test effects can change the run. Testing Resurrection, Last Will or Exquisite Corpse kills you first, then the wheel lands on it. In solo, the game waits until a Last Will or Exquisite Corpse test ends.
+Enable the test menu and press **PageDown**, or use the optional [Sokenzane Mods Dev Menu](https://thunderstore.io/c/repo/p/Sokenzane/Sokenzane_Mods_Dev_Menu/) (**F9**). Use ↑ / ↓ to choose, ← / → to pick a test result and Enter to run it. The host can spin without dying, try effects, die for real, revive and reset the spin limits and Life Insurance. Test effects can change the run. Testing Resurrection, Last Will or Exquisite Corpse kills you first, then the wheel lands on it. In solo, the game waits until a Last Will or Exquisite Corpse test ends.
 
 </details>
 

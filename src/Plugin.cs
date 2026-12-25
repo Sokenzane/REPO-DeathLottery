@@ -9,7 +9,7 @@ namespace DeathLottery
     [BepInPlugin(Guid, "Death Lottery", Version)]
     public sealed class Plugin : BaseUnityPlugin
     {
-        public const string Guid = "Sokenzane.DeathLottery", Version = "1.0.2";
+        public const string Guid = "Sokenzane.DeathLottery", Version = "1.0.4";
         internal static ManualLogSource Log;
 
         void Awake()
