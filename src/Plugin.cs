@@ -10,7 +10,7 @@ namespace DeathLottery
     [BepInPlugin(Guid, "Death Lottery", Version)]
     public sealed class Plugin : BaseUnityPlugin
     {
-        public const string Guid = "Sokenzane.DeathLottery", Version = "1.0.5";
+        public const string Guid = "Sokenzane.DeathLottery", Version = "1.0.6";
         internal static ManualLogSource Log;
 
         void Awake()
@@ -30,7 +30,7 @@ namespace DeathLottery
 
     internal static class ModConfig
     {
-        internal static ConfigEntry<bool> Enabled, LastDeath, DevMenuEnabled;
+        internal static ConfigEntry<bool> Enabled, LastDeath, WitnessesOnly, DevMenuEnabled;
         internal static ConfigEntry<string> DevMenuKey;
         internal static ConfigEntry<int> Limit, Each, Cap, Tax, CorpseTime, Size, Volume;
         internal static readonly ConfigEntry<int>[] Weights = new ConfigEntry<int>[Rules.Defaults.Length];
@@ -46,6 +46,7 @@ namespace DeathLottery
             bool firstRates = File.Exists(f.ConfigFilePath) && Rules.HasFirstRates(File.ReadAllText(f.ConfigFilePath));
             Enabled = f.Bind(general, "Enabled", true, "Enable wheels from the next level (host).");
             LastDeath = f.Bind(general, "LastDeathWheel", true, "Allow the final death to spin, including solo (host).");
+            WitnessesOnly = f.Bind(general, "WitnessesOnly", true, "Living players only see and hear the wheel if they were within 15 metres of the death or find the head before the spin. Off: everyone sees every wheel. Dead players always see it. Next level (host).");
             Limit = Option(general, "SpinsPerLevel", 3, 1, 10, "Team spins per level.", "Tours par niveau pour toute l'équipe.", "Tours par niveau");
             Each = Option(general, "SpinsPerPlayer", 1, 1, 10, "Spins per player and per level, within the team limit.", "Tours par joueur et par niveau, dans la limite de l'équipe.", "Tours par joueur");
             Cap = Option(general, "InsuranceCapK", 12, 3, 100, "Maximum payout in thousands.", "Gain maximal en milliers de dollars.", "Plafond de l'assurance");

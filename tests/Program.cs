@@ -135,6 +135,22 @@ string Settings(int[] w, int[] d) => "[2. Wedges]\r\n\r\n" + string.Join("\r\n",
 int[] first = {4,10,17,18,10,17,22,2}, custom = {4,10,17,18,10,17,22,9};
 Check(Rules.HasFirstRates(Settings(first, first)) && !Rules.HasFirstRates(Settings(custom, first)) &&
       !Rules.HasFirstRates(Settings(first, Rules.Defaults)) && !Rules.HasFirstRates(""), "old default rates");
+var crowd = new Audience();
+bool No() => false;
+bool Yes() => true;
+crowd.Death(4, true); crowd.Death(5, false);
+Check(crowd.Sees(1, 4, Phase.Waiting, false, No) && crowd.Sees(1, 4, Phase.Result, false, No) && !crowd.Sees(1, 4, Phase.Idle, false, No), "witness");
+Check(!crowd.Sees(2, 5, Phase.Waiting, false, No) && !crowd.Sees(2, 5, Phase.Spinning, false, Yes), "far away, too late to join");
+Check(crowd.Sees(3, 5, Phase.Waiting, false, Yes) && crowd.Sees(3, 5, Phase.Spinning, false, No), "finds the head, then keeps the wheel");
+Check(!crowd.Sees(4, 5, Phase.Spinning, false, No) && crowd.Sees(4, 5, Phase.Spinning, true, No) && crowd.Sees(4, 5, Phase.Result, false, No), "dies during the wheel");
+crowd.Death(4, false);
+Check(!crowd.Sees(5, 4, Phase.Waiting, false, No), "second death out of range");
+foreach (var (on, open) in new[] { (false, false), (true, false), (true, true) })
+{
+    var w = Wire.Pack(new Snapshot { Enabled = on, Open = open });
+    var r = Wire.Unpack(1, (int[])w[0], (double[])w[1], (string[])w[2]);
+    Check(r.Enabled == on && r.Open == open && ((int[])w[0])[9] != 0 == on, "visibility on the wire");
+}
 var late = new DeathQueue<int>();
 late.Hold(5); late.Hold(9);
 Check(late.Holding(49.9) && !late.Holding(50) && late.Used == 0, "hold without a spin");

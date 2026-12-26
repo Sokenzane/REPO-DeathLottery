@@ -44,6 +44,8 @@ namespace DeathLottery
         int haulAtStart, limit, each, blockedFrame = -1;
         bool listening, dirty, lastAllowed, faulted;
         WheelView view;
+        Audience audience = new Audience();
+        static readonly Snapshot hiddenWheel = new Snapshot();
 
         void Awake() => Instance = this;
         void OnDisable()
@@ -62,6 +64,7 @@ namespace DeathLottery
             queue = new DeathQueue<Ticket>();
             current = null;
             lives.Clear();
+            audience = new Audience();
             State = new Snapshot();
             dirty = faulted = false;
             blockedFrame = devPrize = -1;
@@ -106,6 +109,7 @@ namespace DeathLottery
             haulAtStart = SemiFunc.StatGetRunTotalHaul();
             State.Level = nonce;
             State.Enabled = ModConfig.Enabled.Value;
+            State.Open = !ModConfig.WitnessesOnly.Value;
             State.Left = limit = ModConfig.Limit.Value;
             each = ModConfig.Each.Value;
             lastAllowed = ModConfig.LastDeath.Value;
@@ -139,6 +143,9 @@ namespace DeathLottery
 
         internal void Death(PlayerAvatar p)
         {
+            // Every player notes this for themselves: the host cannot know who will still be close when the wheel starts.
+            if (p && session && PlayerAvatar.instance)
+                audience.Death(Actor(p), Close(p.transform.position));
             if (!Host || !p || !p.isDisabled || !p.deadSet) return;
             Session();
             if (!Active || Actor(p) <= 0) return;
@@ -170,6 +177,21 @@ namespace DeathLottery
             if (State.Phase == Phase.Idle) Begin(queue.Next(), -1, false);
             dirty = true;
         }
+
+        static bool Close(Vector3 at) =>
+            (PlayerAvatar.instance.transform.position - at).sqrMagnitude <= Audience.Range * Audience.Range;
+
+        // Close is not enough here: a wheel popping up through a wall would give the body away.
+        bool FindsHead()
+        {
+            var head = Head(State.Actor);
+            var camera = CameraUtils.Instance ? CameraUtils.Instance.MainCamera : null;
+            return head && camera && Close(head.physGrabObject.centerPoint) &&
+                Clear(camera.transform.position, head.physGrabObject.centerPoint, PlayerAvatar.instance.transform, head.transform);
+        }
+
+        bool Watching() => PlayerAvatar.instance && audience.Sees(State.Serial, State.Actor, State.Phase,
+            State.Open || PlayerAvatar.instance.isDisabled || State.Test && State.Actor == Local, FindsHead);
 
         internal void Returned(PlayerAvatar p)
         {
@@ -268,8 +290,9 @@ namespace DeathLottery
                 if (Host) Advance();
                 EffectsTick();
                 if (Host && dirty) Publish();
-                if (State.Phase != Phase.Idle || ghostSeconds > 0 || signs.Count > 0) view ??= new WheelView();
-                view?.Show(State, ghostSeconds, CanPress, drivingCorpse, Time.unscaledTime < noteUntil ? note : "");
+                var wheel = Watching() ? State : hiddenWheel;
+                if (wheel.Phase != Phase.Idle || ghostSeconds > 0 || signs.Count > 0) view ??= new WheelView();
+                view?.Show(wheel, ghostSeconds, CanPress, drivingCorpse, Time.unscaledTime < noteUntil ? note : "");
                 view?.Signs(signs);
                 if (chime) view?.Blip(true);
                 chime = false;

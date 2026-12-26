@@ -171,4 +171,29 @@ namespace DeathLottery
             spent.Clear();
         }
     }
+
+    /// <summary>
+    /// Who sees a wheel while alive. A death nearby makes a witness, even if the wheel only starts later in the queue.
+    /// Someone who finds the head before the spin joins in. Nobody joins or leaves a wheel that already turns.
+    /// </summary>
+    internal sealed class Audience
+    {
+        internal const float Range = 15;
+        readonly HashSet<int> near = new HashSet<int>();
+        int serial = -1;
+        bool seated;
+
+        internal void Death(int actor, bool close)
+        {
+            if (close) near.Add(actor);
+            else near.Remove(actor);
+        }
+
+        internal bool Sees(int wheel, int actor, Phase phase, bool always, Func<bool> finds)
+        {
+            if (phase == Phase.Idle) return false;
+            if (serial != wheel) { serial = wheel; seated = false; }
+            return seated = seated || always || near.Contains(actor) || phase == Phase.Waiting && finds();
+        }
+    }
 }

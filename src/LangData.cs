@@ -36,13 +36,14 @@ namespace DeathLottery
         {
             ["1. General"] = "1. Général", ["2. Wedges"] = "2. Cases",
             ["3. Display and sound"] = "3. Affichage et son", ["4. Developer"] = "4. Développement",
-            ["Enabled"] = "Activé", ["Language"] = "Langue", ["LastDeathWheel"] = "Dernier tour",
+            ["Enabled"] = "Activé", ["Language"] = "Langue", ["LastDeathWheel"] = "Dernier tour", ["WitnessesOnly"] = "Témoins seulement",
             ["DevMenuEnabled"] = "Menu de test", ["DevMenuKey"] = "Touche du menu de test"
         };
         static readonly Dictionary<string, string> ConfigDescFr = new Dictionary<string, string>
         {
             ["1. General|Enabled"] = "Activer la roue au prochain niveau (hôte).",
             ["1. General|LastDeathWheel"] = "Autoriser un tour après la dernière mort, même en solo (hôte).",
+            ["1. General|WitnessesOnly"] = "En vie, on ne voit et n'entend la roue que si on était à moins de 15 mètres du mort ou si on trouve sa tête avant le tour. Désactivé : tout le monde voit chaque roue. Les morts la voient toujours. Prochain niveau (hôte).",
             ["4. Developer|DevMenuEnabled"] = "Activer le menu de test.",
             ["4. Developer|DevMenuKey"] = "Ouvrir ou fermer le menu de test."
         };

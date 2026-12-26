@@ -6,7 +6,7 @@
 
 **Adds a wheel to spin when you die. Come back to life, win cash for the team, or send them a monster.**
 
-When someone dies, the wheel lights up on everyone's screen, so the whole team watches it land. If it lands on the monster, one comes straight to the body.
+When someone dies, the wheel lights up for the dead and for anyone who was close enough to see it happen. The others only find out when the money moves or a monster changes direction. If it lands on the monster, one comes straight to the body.
 
 **Everyone needs Death Lottery.** Works in solo and multiplayer. The host sets the rules. Each player controls their own language, volume and wheel size while alive.
 
@@ -19,9 +19,16 @@ Each player gets **one spin per level** and the team gets **three** at most by d
 <details>
 <summary>Who sees the wheel, spin limits and solo runs</summary>
 
-Each wheel plays one of two original tunes at random, a cursed fairground waltz or a game show theme. Everyone hears the same one in sync.
+Each wheel plays one of two original tunes at random, a cursed fairground waltz or a game show theme. Everyone who sees the wheel hears the same one in sync.
 
-Dead players see the full wheel. Living players get a smaller one on the right and keep control of their character. When the scythe stops, the winning wedge lights up and the skull reacts. A second later the card appears and the prize takes effect. Green is good, red is bad and grey means nothing happened. If a prize has no valid target, the card explains why. There is no second draw.
+Dead players always see the full wheel. Living players get a smaller one on the right and keep control of their character, but only if they witnessed the death:
+
+- They were within **15 metres** when it happened. They keep the wheel even if they run away.
+- Or they find the head before the wheel starts turning, within 15 metres and with no wall in between.
+
+Everyone else sees and hears nothing, so the wheel doesn't give a death away. Last Will is the exception: its marks show for the whole team. The host can turn `WitnessesOnly` off to show every wheel to everyone.
+
+When the scythe stops, the winning wedge lights up and the skull reacts. A second later the card appears and the prize takes effect. Green is good, red is bad and grey means nothing happened. If a prize has no valid target, the card explains why. There is no second draw.
 
 Each player gets **one spin per level** and the team gets **three** at most by default. A player who comes back and dies again leaves the remaining spins to the others. Deaths queue in order. Deaths in the shop, lobby, arena and tutorial do not count.
 
@@ -82,12 +89,12 @@ Edit `BepInEx/config/Sokenzane.DeathLottery.cfg` or use REPOConfig.
 
 | Section | Settings |
 |---|---|
-| General | Enabled (on), Language (Auto), SpinsPerLevel (3, range 1–10), SpinsPerPlayer (1, range 1–10), LastDeathWheel (on), InsuranceCapK (12), TaxPercent (5), ExquisiteCorpseSeconds (30, range 10–120) |
+| General | Enabled (on), Language (Auto), SpinsPerLevel (3, range 1–10), SpinsPerPlayer (1, range 1–10), LastDeathWheel (on), WitnessesOnly (on), InsuranceCapK (12), TaxPercent (5), ExquisiteCorpseSeconds (30, range 10–120) |
 | Wedges | ResurrectionChance, LifeInsuranceChance, LastWillChance, FuneralTaxChance, HungryMonsterChance, CoffinChance, NothingChance and ExquisiteCorpseChance (0–100 each) |
 | Display and sound | LivingSize (40% of full size, range 25–60%), Volume (65%, set to 0 to mute) |
 | Developer | DevMenuEnabled (off), DevMenuKey (PageDown) |
 
-The host’s weights, spin limits and last-death setting take effect next level. Each chance is the prize’s weight divided by the total. The weights can add up to any number. For example, weights of 30 and 10 give two prizes a 75% and 25% chance. A zero weight removes a prize.
+The host’s weights, spin limits, last-death and witness settings take effect next level. Each chance is the prize’s weight divided by the total. The weights can add up to any number. For example, weights of 30 and 10 give two prizes a 75% and 25% chance. A zero weight removes a prize.
 
 Prizes over 12% get two equal wedges. The wheel splits a smaller prize too if needed to keep matching neighbours apart. If only one prize is enabled, it shares the wheel equally with Nothing. If only Nothing is enabled or every weight is zero, Nothing shares the wheel with Life Insurance.
 

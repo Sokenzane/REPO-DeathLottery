@@ -1,6 +1,17 @@
 # Changelog
 
-[1.0.5](#105---2026-12-26) · [1.0.4](#104---2026-12-25) · [1.0.3](#103---2026-12-25) · [1.0.2](#102---2026-12-24) · [1.0.1](#101---2026-12-23) · [1.0.0](#100---2026-12-22)
+[1.0.6](#106---2026-12-26) · [1.0.5](#105---2026-12-26) · [1.0.4](#104---2026-12-25) · [1.0.3](#103---2026-12-25) · [1.0.2](#102---2026-12-24) · [1.0.1](#101---2026-12-23) · [1.0.0](#100---2026-12-22)
+
+## [1.0.6] - 2026-12-26
+
+### Changed
+
+- The wheel no longer tells the whole map that someone died. Living players see and hear it only if they were within 15 metres of the death, or if they find the head before the spin. Everyone else just gets the consequences. Dead players still see every wheel.
+- Last Will marks still show for the whole team.
+
+### Added
+
+- `WitnessesOnly` setting for the host, on by default. Turn it off to show every wheel to everyone, as before.
 
 ## [1.0.5] - 2026-12-26
 

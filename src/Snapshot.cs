@@ -21,7 +21,8 @@ namespace DeathLottery
     internal sealed class Snapshot
     {
         public int Level, Revision, Left, Jackpots, Serial, Actor, Index, Amount, Extracted, Tune;
-        public bool Enabled, Test, Held;
+        // Open: every living player sees the wheel, not only the witnesses.
+        public bool Enabled, Open, Test, Held;
         public int[] Weights = Rules.Defaults;
         public double Stop, Waited;
         internal Wheel Dial;
@@ -53,7 +54,8 @@ namespace DeathLottery
             var ints = new List<int>
             {
                 s.Revision, s.Left, s.Jackpots, s.Serial, s.Actor, s.Index, s.Amount, s.Extracted, s.Tune,
-                s.Enabled ? 1 : 0, s.Test ? 1 : 0, s.Held ? 1 : 0, (int)s.Phase, (int)s.Result,
+                // 1 and 2 both mean enabled to 1.0.5 and older, which show every wheel to everyone.
+                !s.Enabled ? 0 : s.Open ? 1 : 2, s.Test ? 1 : 0, s.Held ? 1 : 0, (int)s.Phase, (int)s.Result,
                 s.Weights.Length, s.Ghosts.Count, s.Traps.Count, s.Pings.Count
             };
             ints.AddRange(s.Weights);
@@ -80,7 +82,7 @@ namespace DeathLottery
             {
                 Level = level, Revision = ints[0], Left = ints[1], Jackpots = ints[2], Serial = ints[3], Actor = ints[4],
                 Index = ints[5], Amount = ints[6], Extracted = ints[7], Tune = ints[8],
-                Enabled = ints[9] != 0, Test = ints[10] != 0, Held = ints[11] != 0,
+                Enabled = ints[9] != 0, Open = ints[9] == 1, Test = ints[10] != 0, Held = ints[11] != 0,
                 Phase = (Phase)ints[12], Result = (Outcome)ints[13],
                 Weights = ints.Skip(Head).Take(weights).ToArray(),
                 Stop = numbers[0], Waited = numbers[1], Start = numbers[2],
