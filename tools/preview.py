@@ -50,7 +50,7 @@ def emblem(k):
     return asset('emblems').crop((x,y,x+256,y+256))
 
 
-def disc(layout):
+def disc(layout,win=None,turn=0):
     n = len(layout)
     y,x = np.ogrid[-511.5:512,-511.5:512]
     radius = np.hypot(x,y)
@@ -72,7 +72,9 @@ def disc(layout):
         rgb += mask*(np.array(list(bytes.fromhex(c)))-rgb)
     gap = np.maximum(0,np.maximum(edges[rare]-angle,angle-edges[rare+1]))
     rgb += (.34*np.maximum(0,1-gap/.066)*(index!=rare))[:,:,None]*(np.array([255,195,40])-rgb)
-    im = Image.fromarray(rgb.astype('uint8'))
+    if win is not None:
+        rgb *= np.where(index==win,1.12,.2)[:,:,None]
+    im = Image.fromarray(rgb.clip(0,255).astype('uint8'))
     im.putalpha(Image.fromarray((((radius>=INNER)&(radius<=OUTER))*255).astype('uint8')))
     d = ImageDraw.Draw(im)
     for i,k in enumerate(layout):
@@ -81,24 +83,32 @@ def disc(layout):
         def at(r,s=0):
             return round(512+r*math.sin(a)+s*math.cos(a)),round(512-r*math.cos(a)+s*math.sin(a))
         if arc>.15:
-            d.polygon([at(172),at(207,10),at(225),at(207,-10)],fill='#ffc060',outline=INK,width=2)
-            d.polygon([at(192),at(207,4),at(216),at(207,-4)],fill=CREAM)
+            dark = win not in (None,i)
+            d.polygon([at(172),at(207,10),at(225),at(207,-10)],fill='#332613' if dark else '#ffc060',outline=INK,width=2)
+            d.polygon([at(192),at(207,4),at(216),at(207,-4)],fill='#333129' if dark else CREAM)
         r = np.interp(arc,[.125,.45],[356,TRACK])
-        badge = emblem(k).resize((min(136,round(r*arc)),)*2,AA)
+        badge = emblem(k).resize((round(min(136,r*arc)*(1.2 if i==win else 1)),)*2,AA)
+        if win not in (None,i):
+            badge = Image.merge('RGBA',[c.point(lambda v:v//5) for c in badge.split()[:3]]+[badge.getchannel('A')])
+        badge = badge.rotate(turn,Image.Resampling.BICUBIC,expand=True)
         bx,by = at(r)
         put(im,shadow(badge,4),bx,by+6)
         put(im,badge,bx,by)
     return im
 
 
-def wheel(bg,x,y,size,phase='a'):
+GLOW = {None: '#ff1659', 'good': '#21f59b', 'bad': '#ff2414', 'none': '#788ca5'}
+
+
+def wheel(bg,x,y,size,phase='a',win=None,mood=None):
     # Draw once in native dial coordinates. Keep the hub and pointer upright.
     face = canvas(1280)
-    put(face,asset('glow'),640,640,1280)
-    put(face,disc(ORDER),640,640)
-    put(face,asset('rim'),640,640)
-    put(face,asset('bulbs_'+phase),640,640)
-    for key,cy in [('hub',640),('pointer',640-HINGE)]:
+    put(face,tint(asset('glow').getchannel('A'),GLOW[mood],.43 if mood=='none' else 1),640,640,1280)
+    turn = -(EDGES[win]+ARCS[win]*.3) if win is not None else 0
+    # The dial and rim turn together. Badges stay upright in the game.
+    for part in (disc(ORDER,win,turn),asset('rim'),*([] if mood=='none' else [asset('bulbs_'+phase)])):
+        put(face,part.rotate(-turn,Image.Resampling.BICUBIC),640,640)
+    for key,cy in [('hub_'+mood if mood else 'hub',640),('pointer',640-HINGE)]:
         obj = asset(key)
         put(face,shadow(obj,8),640,cy+9)
         put(face,obj,640,cy)
@@ -175,9 +185,9 @@ def wings(bg,x,y,offset,scale):
         d.polygon([(u,y-14*scale),(u+8*scale,y),(u,y+14*scale),(u-8*scale,y)],CREAM)
 
 
-def nine_slice(w,h):
+def nine_slice(w,h,mood):
     im = canvas(w,h)
-    src = asset('card')
+    src = asset('card_'+mood)
     def axis(a,b):
         l = BORDER
         return [(0,l,0,l),(l,a-l,l,b-l),(a-l,a,b-l,b)]
@@ -212,15 +222,19 @@ def main():
     label(bg,(1710,724),'Waiting for MAX',24,GOLD,'segoeuib',stroke=2)
     save(bg,'living')
 
-    bg = backdrop.copy()
-    for cy,title,detail in [(374,'EXQUISITE CORPSE','MAX is on the loose for 30 seconds.'),
-                            (706,'CADAVRE EXQUIS','MAX se balade pendant 30 secondes.')]:
-        put(bg,nine_slice(838,250),960,cy)
-        put(bg,emblem(7),682,cy,158)
-        label(bg,(1050,cy-68),'MAX',27,GOLD,'segoeuib')
-        label(bg,(1050,cy-12),title,61,MINT,maxw=510)
-        label(bg,(1050,cy+55),detail,32,CREAM,'segoeuib',510)
-    save(bg,'result')
+    for key,win,mood,title,detail,color in [
+            ('result',7,'good','LIFE INSURANCE','The team gets $5K.',MINT),
+            ('result-bad',1,'bad','HUNGRY MONSTER','A monster heard the death rattle.','#ff7d6b'),
+            ('result-none',3,'none','NOTHING','Better luck next life.','#c9d3df')]:
+        bg = backdrop.copy()
+        wheel(bg,960,550,750,'a',win,mood)
+        label(bg,(960,83),"MAX'S LAST SPIN",74,stroke=4)
+        put(bg,nine_slice(838,250,mood),960,870)
+        put(bg,emblem(ORDER[win]),682,870,158)
+        label(bg,(1050,800),'MAX',27,GOLD,'segoeuib')
+        label(bg,(1050,860),title,61,color,maxw=510)
+        label(bg,(1050,927),detail,32,CREAM,'segoeuib',510)
+        save(bg,key)
 
     bg = Image.new('RGBA',(1440,820),'#101521')
     label(bg,(720,65),'DEATH LOTTERY',48,CREAM)

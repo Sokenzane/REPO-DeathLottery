@@ -9,6 +9,7 @@ namespace DeathLottery
         const int Hz = 22050;
         const double Tau = 2 * PI;
         readonly AudioSource organ, fx;
+        readonly AudioLowPassFilter muffle;
         readonly AudioClip[] loops = new AudioClip[Tunes.Count];
         int playing = -1;
         double nextSync;
@@ -16,7 +17,11 @@ namespace DeathLottery
 
         internal Music(GameObject root)
         {
-            organ = root.AddComponent<AudioSource>();
+            // Its own object, so the filter never touches the ticks and stings.
+            var stage = new GameObject("Tune");
+            stage.transform.SetParent(root.transform, false);
+            organ = stage.AddComponent<AudioSource>();
+            muffle = stage.AddComponent<AudioLowPassFilter>();
             fx = root.AddComponent<AudioSource>();
             organ.playOnAwake = fx.playOnAwake = false;
             organ.spatialBlend = fx.spatialBlend = 0;
@@ -67,9 +72,11 @@ namespace DeathLottery
         internal void Play(int tune, double waited, Phase phase, double age, int ticks, bool sting, int kind)
         {
             float volume = ModConfig.Volume.Value / 100f;
-            organ.volume = volume * .76f;
+            float swell = (float)Rules.Swell(phase, waited, age);
+            organ.volume = volume * .76f * swell;
+            muffle.cutoffFrequency = 450 * Mathf.Pow(48, swell);
             fx.volume = volume;
-            if (phase == Phase.Waiting || phase == Phase.Spinning)
+            if (phase == Phase.Waiting || phase == Phase.Spinning && age < Rules.Roll)
             {
                 organ.pitch = phase == Phase.Waiting ? 1 : 1 + .38f * Mathf.Clamp01((float)age / 2);
                 Follow(tune, Rules.TunePosition(phase, waited, age));

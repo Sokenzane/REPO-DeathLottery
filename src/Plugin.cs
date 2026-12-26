@@ -1,3 +1,4 @@
+using System.IO;
 using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
@@ -9,7 +10,7 @@ namespace DeathLottery
     [BepInPlugin(Guid, "Death Lottery", Version)]
     public sealed class Plugin : BaseUnityPlugin
     {
-        public const string Guid = "Sokenzane.DeathLottery", Version = "1.0.4";
+        public const string Guid = "Sokenzane.DeathLottery", Version = "1.0.5";
         internal static ManualLogSource Log;
 
         void Awake()
@@ -42,6 +43,7 @@ namespace DeathLottery
                 Lang.Translate(group, key, label, fr);
                 return f.Bind(group, key, value, new ConfigDescription(en, new AcceptableValueRange<int>(lo, hi)));
             }
+            bool firstRates = File.Exists(f.ConfigFilePath) && Rules.HasFirstRates(File.ReadAllText(f.ConfigFilePath));
             Enabled = f.Bind(general, "Enabled", true, "Enable wheels from the next level (host).");
             LastDeath = f.Bind(general, "LastDeathWheel", true, "Allow the final death to spin, including solo (host).");
             Limit = Option(general, "SpinsPerLevel", 3, 1, 10, "Team spins per level.", "Tours par niveau pour toute l'équipe.", "Tours par niveau");
@@ -62,6 +64,8 @@ namespace DeathLottery
             for (int i = 0; i < Weights.Length; i++)
                 Weights[i] = Option(wedges, (Prize)i + "Chance", Rules.Defaults[i], 0, 100,
                     "Relative weight next level. Zero disables this prize.", "Poids relatif au prochain niveau. Zéro désactive ce lot.", Lang.Fr[i]);
+            if (firstRates)
+                for (int i = 0; i < Weights.Length; i++) Weights[i].Value = Rules.Defaults[i];
             Size = Option(local, "LivingSize", 40, 25, 60, "Wheel size while alive (% of full size).", "Taille de la roue de votre vivant (%).", "Taille en vie (%)");
             Volume = Option(local, "Volume", 65, 0, 100, "Music and effects volume (%).", "Volume de la musique et des effets (%).", "Volume");
             DevMenuEnabled = f.Bind(dev, "DevMenuEnabled", false, "Enable the developer menu.");

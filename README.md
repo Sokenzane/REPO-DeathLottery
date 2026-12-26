@@ -21,11 +21,11 @@ Each player gets **one spin per level** and the team gets **three** at most by d
 
 Each wheel plays one of two original tunes at random, a cursed fairground waltz or a game show theme. Everyone hears the same one in sync.
 
-Dead players see the full wheel. Living players get a smaller one on the right and keep control of their character. The prize takes effect when the scythe stops ticking. If a prize has no valid target, the card explains why. There is no second draw.
+Dead players see the full wheel. Living players get a smaller one on the right and keep control of their character. When the scythe stops, the winning wedge lights up and the skull reacts. A second later the card appears and the prize takes effect. Green is good, red is bad and grey means nothing happened. If a prize has no valid target, the card explains why. There is no second draw.
 
 Each player gets **one spin per level** and the team gets **three** at most by default. A player who comes back and dies again leaves the remaining spins to the others. Deaths queue in order. Deaths in the shop, lobby, arena and tutorial do not count.
 
-Even the last player gets a turn if a spin is available. Resurrection can save a solo run. The game waits up to 40 seconds in total for outstanding spins when everyone is dead.
+Even the last player gets a turn if a spin is available. Resurrection can save a solo run. The game waits up to 45 seconds in total for outstanding spins when everyone is dead.
 
 </details>
 
@@ -43,11 +43,11 @@ A wider wedge gives you a better chance. The default wheel has twelve wedges. Th
 | Resurrection | 4% | Come back with 25 HP near the closest living teammate. If everyone died, return to the truck. |
 | Life Insurance | 10% | Earn $3K plus $1K per level cleared, up to $12K. Pays once per level: the wedge then disappears for the whole team until the next level, and the other prizes share its space. |
 | Last Will | 17% | Pilot your head and mark loot for 60 seconds. |
-| Funeral Tax | 18% | Lose 5% of the loot already banked this level, rounded up to the next $1K. No extractions means no tax. The team can never lose more than it has. |
+| Funeral Tax | 15% | Lose 5% of the loot already banked this level, rounded up to the next $1K. No extractions means no tax. The team can never lose more than it has. |
 | Hungry Monster | 10% | The closest monster that can investigate gets called to the death spot for ten seconds. |
 | Booby-Trapped Coffin | 17% | The closest loose valuable within 30 metres becomes three times as fragile for the level. It pulses red for five seconds, then glows faintly. Carts and extraction points protect their contents from selection. |
 | Nothing | 22% | Better luck next life. |
-| Exquisite Corpse | 2% | Your head grows wind-up teeth and chases your teammates for 30 seconds. |
+| Exquisite Corpse | 5% | Your head grows wind-up teeth and chases your teammates for 30 seconds. |
 
 </details>
 
@@ -61,7 +61,7 @@ With my other mods installed, you can also mark vending machines from [Vending M
 </details>
 
 <details>
-<summary>Exquisite Corpse: the 2% wedge</summary>
+<summary>Exquisite Corpse: the 5% wedge</summary>
 
 Land on the thin gold wedge and take your new teeth for a spin. Use your movement controls to run, **Jump** to hop and **Grab** to bite the nearest teammate within 1.2 metres. A bite gives them a nudge and costs up to 2 HP. It can’t take them below 10 HP. Give the jaws three seconds to wind up again.
 

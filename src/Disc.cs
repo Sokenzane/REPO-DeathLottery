@@ -15,6 +15,17 @@ namespace DeathLottery
             shimmer = frame;
             SetVerticesDirty();
         }
+        int winner = -1;
+        float dim, flash;
+        /// <summary>Darkens every wedge but the winner. No winner restores the full dial.</summary>
+        internal void Light(int index, float dark, float glow)
+        {
+            if (index == winner && dark == dim && glow == flash) return;
+            winner = index;
+            dim = dark;
+            flash = glow;
+            SetVerticesDirty();
+        }
         static readonly int[] Colors = { 0x08B48A, 0xE69122, 0x498EE6, 0xB63465, 0xEB4837, 0x9852CC, 0x466078, 0xFFBB23 };
         static readonly float[] Ring = { 144, 181, 255, 339, 384, 386, 405, 420 };
         static readonly float[] Shade = { .28f, .60f, .94f, 1, .79f, .78f, .36f, .25f };
@@ -45,14 +56,16 @@ namespace DeathLottery
                 int steps = Mathf.Max(6, Mathf.CeilToInt((float)Layout.Width(i)));
                 bool rare = Layout.Kinds[i] == (int)Prize.ExquisiteCorpse;
                 Color baseColor = Ink(Colors[Layout.Kinds[i]]);
+                float power = winner < 0 || i == winner ? 1 : 1 - dim;
+                if (i == winner) baseColor = Color.Lerp(baseColor, Color.white, flash);
                 Color32 Tint(int ring, int step)
                 {
                     float d = Mathf.Min(step, steps - step) * arc / steps * Ring[ring];
-                    float gain = Shade[ring] * (d < 4 ? Mathf.Lerp(.32f, .55f, d / 4) : Mathf.Lerp(.55f, 1, (d - 4) / 10));
+                    float gain = power * Shade[ring] * (d < 4 ? Mathf.Lerp(.32f, .55f, d / 4) : Mathf.Lerp(.55f, 1, (d - 4) / 10));
                     if (rare)
                     {
                         float spark = .5f + .5f * Mathf.Cos(ring * 1.3f - shimmer * .24f + 2f * step / steps);
-                        return Color.Lerp(baseColor * gain, new Color(1, .97f, .62f, gain), .18f + .72f * spark * spark)
+                        return Color.Lerp(baseColor * gain, new Color(1, .97f, .62f, gain), (.18f + .72f * spark * spark) * power)
                             + new Color(0, 0, 0, 1 - gain);
                     }
                     return new Color(baseColor.r * gain, baseColor.g * gain, baseColor.b * gain, 1);
@@ -70,7 +83,12 @@ namespace DeathLottery
                 }
                 if (arc > .15f)
                     Quad(v, Point(axis,172), Point(axis,207,-10), Point(axis,225), Point(axis,207,10),
-                        Ink(0x99501F), Ink(0xFFCD70), Ink(0xFFFFDA), Ink(0xFFCD70));
+                        Glint(0x99501F), Glint(0xFFCD70), Glint(0xFFFFDA), Glint(0xFFCD70));
+                Color32 Glint(int hex)
+                {
+                    Color c = Ink(hex);
+                    return new Color(c.r * power, c.g * power, c.b * power, 1);
+                }
             }
             for (int i = 0; i < Layout.Length; i++)
             {

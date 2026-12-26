@@ -24,7 +24,8 @@ sc.view_settings.look = 'AgX - Medium High Contrast'
 sc.view_settings.exposure = -.68
 sc.world = bpy.data.worlds.new('Vault')
 sc.world.color = (.19,.15,.23)
-groups = model.build()
+mood = sys.argv[sys.argv.index('--mood')+1] if '--mood' in sys.argv else None
+groups = model.build(['hub'] if mood else None,mood)
 cam = bpy.data.cameras.new('Elevation')
 sc.camera = bpy.data.objects.new('Camera',cam)
 sc.collection.objects.link(sc.camera)
@@ -59,7 +60,10 @@ def shoot(name,size,span,z=0):
     bpy.ops.render.render(write_still=True)
 
 
-if '--check' in sys.argv:
+if mood:
+    shoot('hub',768,384)
+    (out/'hub.png').replace(out/f'hub_{mood}.png')
+elif '--check' in sys.argv:
     shoot('assembly',1024,1136,32)
 else:
     for layer in ('rim','bulbs_a','bulbs_b'):

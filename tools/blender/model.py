@@ -26,6 +26,7 @@ FINISH = {
     'halo': ('FFAD24',.12,.21,4,0),
     'lamp': ('FFB440',.08,.2,5,0),
     'filament': ('FFE8A3',.04,.19,7,0),
+    'ash': ('93A1B5',.05,.6,0,0),
     'dead': ('723B31',.36,.22,0,0),
 }
 
@@ -218,8 +219,20 @@ class Wheel:
                        for y in (85,95,112,115)],smooth=True,sub=2)
             x = sign*49
             star = [(x+u,v+3) for u,v in [(0,18),(4,5),(14,0),(4,-4),(0,-18),(-4,-5),(-14,0),(-4,5)]]
-            self.plate('Jackpot glint','pink',star,115,4,.65)
-            self.plate('Core','filament',[(x,10),(x+3,3),(x,-4),(x-3,3)],119,1,.25)
+            if self.mood == 'good':
+                arc = [(x+19*cos(a),19*sin(a)-6,119) for a in [pi*j/14 for j in range(15)]]
+                self.tube('Smiling eye','pink',arc,5)
+                self.tube('Core','filament',[(u,v,d+4) for u,v,d in arc[1:-1]],1.8)
+            elif self.mood == 'bad':
+                glare = [(-24,-8),(20,20),(22,-6),(2,-17)]
+                self.plate('Glare','pink',[(x+sign*u,v) for u,v in glare],115,4,.65)
+                self.plate('Core','filament',[(x+sign*u,v) for u,v in [(-3,-6),(8,1),(9,-7),(3,-10)]],119,1,.25)
+            elif self.mood == 'none':
+                for t in (-1,1):
+                    self.tube('Crossed eye','ash',[(x+t*w*15,w*17,118) for w in (-1,0,1)],4.5)
+            else:
+                self.plate('Jackpot glint','pink',star,115,4,.65)
+                self.plate('Core','filament',[(x,10),(x+3,3),(x,-4),(x-3,3)],119,1,.25)
         nose = [(-3,-8),(3,-8),(13,-32),(9,-39),(0,-35),(-9,-39),(-13,-32)]
         cuts.append(self.plate('Nose tool','iron',nose,87,100,2))
         self.plate('Nasal cavity','socket',nose,101,18,2)
@@ -303,7 +316,15 @@ class Wheel:
             o.location = world((0,self.layout.HINGE,98))
 
 
-def build(parts=None):
+# Neon, then halo. The skull's face after the spin, see hub_*.png.
+MOODS = {
+    'good': {'pink': ('16FF92',.05,.23,3,0)},
+    'bad': {'pink': ('FF1C08',.05,.23,3.4,0), 'halo': ('723B31',.36,.22,0,0)},
+    'none': {'pink': ('4A3A48',.3,.4,0,0), 'halo': ('5B4A44',.36,.3,0,0)},
+}
+
+
+def build(parts=None,mood=None):
     """Build all or selected PARTS. Does not reset the scene, camera or lights."""
     from pathlib import Path
     from importlib.util import module_from_spec, spec_from_file_location
@@ -311,7 +332,8 @@ def build(parts=None):
     wheel = Wheel()
     wheel.layout = module_from_spec(spec)
     spec.loader.exec_module(wheel.layout)
-    wheel.finishes = FINISH.copy()
+    wheel.finishes = {**FINISH,**MOODS.get(mood,{})}
+    wheel.mood = mood
     selected = PARTS if parts is None else ([parts] if isinstance(parts,str) else parts)
     for name in selected:
         if name not in PARTS:

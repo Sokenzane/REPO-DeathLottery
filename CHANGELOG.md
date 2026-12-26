@@ -1,6 +1,17 @@
 # Changelog
 
-[1.0.4](#104---2026-12-25) · [1.0.3](#103---2026-12-25) · [1.0.2](#102---2026-12-24) · [1.0.1](#101---2026-12-23) · [1.0.0](#100---2026-12-22)
+[1.0.5](#105---2026-12-26) · [1.0.4](#104---2026-12-25) · [1.0.3](#103---2026-12-25) · [1.0.2](#102---2026-12-24) · [1.0.1](#101---2026-12-23) · [1.0.0](#100---2026-12-22)
+
+## [1.0.5] - 2026-12-26
+
+### Changed
+
+- The music starts quiet and muffled, then swells to full volume during the spin.
+- The wheel takes longer to stop. Then the music cuts, the winning wedge lights up and the rest of the wheel goes dark.
+- Exquisite Corpse goes from 2% to 5% and Funeral Tax from 18% to 15%. Settings files that still hold the old default chances switch to the new ones. Custom chances stay as they are.
+- The skull reacts to the result: happy, angry or knocked out.
+- The result card is green for a good prize, red for a bad one and grey when nothing happens. It slides in under the wheel instead of replacing it.
+- When everyone is dead, the game waits up to 45 seconds for the last spins, up from 40.
 
 ## [1.0.4] - 2026-12-25
 

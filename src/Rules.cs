@@ -1,16 +1,25 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace DeathLottery
 {
     internal enum Prize { Resurrection, LifeInsurance, LastWill, FuneralTax, HungryMonster, Coffin, Nothing, ExquisiteCorpse }
     internal enum Phase { Idle, Waiting, Spinning, Result }
+    internal enum Mood { None, Good, Bad }
 
     internal static class Rules
     {
-        internal const double Wait = 10, Spin = 4.5, Card = 3.5, Hold = 40;
-        internal static readonly int[] Defaults = { 4, 10, 17, 18, 10, 17, 22, 2 };
+        // The dial turns for Roll seconds, then the winning wedge lights up for Shine before the card.
+        internal const double Wait = 10, Roll = 6, Shine = 1, Spin = Roll + Shine, Card = 3.5, Hold = 45;
+        internal static readonly int[] Defaults = { 4, 10, 17, 15, 10, 17, 22, 5 };
+        static readonly int[] FirstDefaults = { 4, 10, 17, 18, 10, 17, 22, 2 };
+
+        // Settings files keep the defaults they were written with. True while a file still documents and holds the
+        // rates of 1.0.4 and older, untouched. The next save documents the new defaults, so this happens once.
+        internal static bool HasFirstRates(string file) => FirstDefaults.Select((w, i) => Regex.IsMatch(file,
+            $@"^# Default value: {w}\r?\n(#.*\n)*{(Prize)i}Chance = {w}\r?$", RegexOptions.Multiline)).All(x => x);
         internal static int BiteDamage(int hp) => hp <= 10 ? 0 : Math.Min(2, hp - 10);
 
         internal static bool Autopilot(bool inView, double now, double lastInput) =>
@@ -20,15 +29,43 @@ namespace DeathLottery
 
         internal static double Angle(double stop, double seconds)
         {
-            // Leave a short still frame under the scythe before the card replaces the dial.
-            double remaining = 1 - Math.Max(0, Math.Min(1, seconds / (Spin - .22)));
+            double remaining = 1 - Math.Max(0, Math.Min(1, seconds / Roll));
             return (1440 + stop) * (1 - remaining * remaining * remaining);
         }
+        internal static Mood MoodOf(Prize prize) => prize switch
+        {
+            Prize.Nothing => Mood.None,
+            Prize.FuneralTax => Mood.Bad,
+            Prize.HungryMonster => Mood.Bad,
+            Prize.Coffin => Mood.Bad,
+            _ => Mood.Good
+        };
+        // A prize that could not be applied gets a neutral card, good or bad.
+        internal static Mood MoodOf(Outcome result) => result switch
+        {
+            Outcome.Revived => Mood.Good,
+            Outcome.Paid => Mood.Good,
+            Outcome.Ghost => Mood.Good,
+            Outcome.Loose => Mood.Good,
+            Outcome.Taxed => Mood.Bad,
+            Outcome.Called => Mood.Bad,
+            Outcome.Trapped => Mood.Bad,
+            _ => Mood.None
+        };
         // Seconds into the tune: normal speed while waiting, then 38% faster after a two-second ramp.
         internal static double TunePosition(Phase phase, double waited, double age)
         {
             age = Math.Max(0, age);
             return phase == Phase.Waiting ? age : waited + age + .38 * (age < 2 ? age * age / 4 : age - 1);
+        }
+        // How loud and bright the tune is, 0 to 1: it creeps in, simmers while waiting and swells during the spin.
+        internal static double Swell(Phase phase, double waited, double age)
+        {
+            static double Ease(double x) { x = Math.Max(0, Math.Min(1, x)); return x * x * (3 - 2 * x); }
+            static double Simmer(double t) => .4 * Ease(t / 1.5) + .15 * Ease((t - 1.5) / 8);
+            if (phase == Phase.Waiting) return Simmer(age);
+            double from = Simmer(waited);
+            return (from + (1 - from) * Ease(age / 3)) * Math.Max(0, Math.Min(1, (Roll - age) / .06));
         }
         internal static int Pegs(double angle) => (int)Math.Floor(angle / 30 + .5);
         internal static bool AcceptSpin(Phase phase, int serial, int requested, int actor, int sender, bool disabled, bool test, double age) =>

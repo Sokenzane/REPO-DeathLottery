@@ -16,13 +16,16 @@ namespace DeathLottery
         readonly List<Image> emblems = new List<Image>();
         readonly Sprite[] atlas = new Sprite[Rules.Defaults.Length];
         readonly RectTransform root, wheel, rotor, pointer, panel;
-        readonly Image lamps, resultBadge;
+        readonly Image lamps, resultBadge, glow, hub, frame;
+        readonly CanvasGroup dialGroup;
         readonly Sprite bulbsA, bulbsB;
+        readonly Sprite[] hubs, cards;
         readonly Disc disc;
         readonly TMP_FontAsset font;
         readonly TextMeshProUGUI title, prompt, heading, detail, countdown, owner;
         readonly Music music;
         int previousSerial = -1, crossed;
+        bool sung;
         Phase previous;
         float flick;
 
@@ -137,7 +140,9 @@ namespace DeathLottery
                 for (int i = 0; i < atlas.Length; i++)
                     atlas[i] = SpriteOf(sheet, new Rect(i % 4 * 256, (1 - i / 4) * 256, 256, 256));
                 wheel = Box(root, "Wheel", 1024, 1024);
-                Picture(wheel, Art("glow"), 1280);
+                dialGroup = wheel.gameObject.AddComponent<CanvasGroup>();
+                dialGroup.blocksRaycasts = false;
+                glow = Picture(wheel, Art("glow"), 1280);
                 rotor = Box(wheel, "Rotor", 1024, 1024);
                 disc = Box(rotor, "Felt", 1024, 1024).gameObject.AddComponent<Disc>();
                 disc.raycastTarget = false;
@@ -145,14 +150,18 @@ namespace DeathLottery
                 bulbsA = Art("bulbs_a");
                 bulbsB = Art("bulbs_b");
                 lamps = Picture(rotor, bulbsA, 1024);
-                Picture(wheel, Art("hub"), 384);
+                // Index 0 is the resting skull, then one face and one card per mood.
+                hubs = new[] { Art("hub"), Art("hub_none"), Art("hub_good"), Art("hub_bad") };
+                cards = new[] { Art("card_none", 64), Art("card_good", 64), Art("card_bad", 64) };
+                hub = Picture(wheel, hubs[0], 384);
                 pointer = Picture(wheel, Art("pointer"), 256, 0, 492).rectTransform;
                 title = Label(root, 457, 1200, 124, 0xFFF0C8, 86);
                 prompt = Label(root, -450, 1060, 82, 0xF1EEE4, 54);
                 Discreet(prompt);
-                panel = Picture(root, Art("card", 64), 838).rectTransform;
+                frame = Picture(root, cards[0], 838);
+                panel = frame.rectTransform;
                 panel.sizeDelta = new Vector2(838, 250);
-                panel.GetComponent<Image>().type = Image.Type.Sliced;
+                frame.type = Image.Type.Sliced;
                 resultBadge = Picture(panel, atlas[0], 158, -278);
                 owner = Label(panel, 70, 520, 46, 0xFFCE72, 32, 90);
                 heading = Label(panel, 10, 520, 100, 0x71FFCB, 70, 90);
@@ -202,6 +211,34 @@ namespace DeathLottery
             }
         }
 
+        /// <summary>The scythe has stopped: light the winning wedge and let the skull react to it.</summary>
+        void Verdict(Snapshot state, float landed)
+        {
+            bool lit = landed >= .1f;
+            float t = Mathf.Max(0, landed - .1f), dark = lit ? .8f * Mathf.Clamp01(t / .15f) : 0;
+            float beat = lit ? Mathf.Exp(-1.6f * t) * (.5f + .5f * Mathf.Cos(t * 16)) : 0;
+            var mood = Rules.MoodOf((Prize)state.Kind);
+            disc.Light(lit ? state.Index : -1, dark, .5f * beat);
+            for (int i = 0; i < emblems.Count; i++)
+            {
+                bool won = lit && i == state.Index;
+                float shade = won ? 1 : 1 - dark;
+                emblems[i].color = new Color(shade, shade, shade, 1);
+                emblems[i].rectTransform.localScale = Vector3.one * (won ? 1.12f + .16f * beat : 1);
+            }
+            hub.sprite = hubs[lit ? 1 + (int)mood : 0];
+            lamps.enabled = !lit || mood != Mood.None;
+            glow.color = !lit ? Disc.Ink(0xFF1659) : mood == Mood.Good ? Disc.Ink(0x21F59B) :
+                mood == Mood.Bad ? Disc.Ink(0xFF2414) : new Color32(120, 140, 165, 110);
+            float calm = Mathf.Exp(-2.2f * t), tilt = 0, hop = 0, grow = 1;
+            if (lit && mood == Mood.Good) { hop = 34 * calm * Mathf.Abs(Mathf.Sin(t * 9)); grow += .1f * calm; }
+            if (lit && mood == Mood.Bad) { tilt = 9 * calm * Mathf.Sin(t * 38); grow += .16f * calm; }
+            if (lit && mood == Mood.None) tilt = -13 * Mathf.Clamp01(t / .5f);
+            hub.rectTransform.anchoredPosition = new Vector2(0, hop);
+            hub.rectTransform.localRotation = Quaternion.Euler(0, 0, tilt);
+            hub.rectTransform.localScale = Vector3.one * grow;
+        }
+
         internal void Blip(bool good) => music.Blip(good);
 
         static string Key(InputKey input)
@@ -222,7 +259,11 @@ namespace DeathLottery
         internal void Show(Snapshot state, int seconds, bool mine, bool corpse, string note)
         {
             bool result = state.Phase == Phase.Result;
-            bool dial = state.Phase == Phase.Waiting || state.Phase == Phase.Spinning;
+            double age = state.Age;
+            // Seconds since the scythe came to rest. The lit dial stays behind the card for a moment, then fades.
+            float landed = state.Phase == Phase.Spinning ? (float)(age - Rules.Roll) : result ? (float)(Rules.Shine + age) : -1;
+            float fade = result ? 1 - Mathf.Clamp01(((float)age - 1.6f) / .4f) : 1;
+            bool dial = state.Phase == Phase.Waiting || state.Phase == Phase.Spinning || result && fade > 0;
             bool large = PlayerAvatar.instance && PlayerAvatar.instance.isDisabled;
             bool map = !large && MapToolController.instance && MapToolController.instance.Active;
             float size = large ? 750 : Mathf.Min(map ? 260 : 450, 7.5f * ModConfig.Size.Value);
@@ -245,12 +286,17 @@ namespace DeathLottery
                     T($"Last Will   {seconds} s\nPress {Key(InputKey.Grab)} to ping", $"Dernière volonté   {seconds} s\nAppuie sur {Key(InputKey.Grab)} pour signaler");
             if (seconds > 0 && note != "") countdown.text += "\n" + Plain(note);
             bool changed = previousSerial != state.Serial;
-            double age = state.Age;
+            bool lit = landed >= .1f;
+            if (landed < 0) sung = false;
+            bool sting = lit && !sung;
+            sung |= lit;
             int ticks = 0;
             if (dial)
             {
                 Layout(state.Layout);
                 disc.Animate();
+                Verdict(state, landed);
+                dialGroup.alpha = title.alpha = fade;
                 title.rectTransform.anchoredPosition = new Vector2(x, large ? 457 : offset + size / 2 + (twoLines ? 61 : 42));
                 title.rectTransform.sizeDelta = new Vector2(large ? 1300 : 2 * inset - 24, large ? 124 : twoLines ? 104 : 62);
                 title.fontSizeMax = large ? 86 : 38;
@@ -264,13 +310,13 @@ namespace DeathLottery
                     T("Waiting for", "En attente de") + gap + Plain(state.Name);
                 wheel.anchoredPosition = new Vector2(x, large ? -10 : offset);
                 wheel.localScale = Vector3.one * (size / 1024);
-                double angle = state.Phase == Phase.Waiting ? 0 : Rules.Angle(state.Stop, age);
+                double angle = state.Phase == Phase.Waiting ? 0 : Rules.Angle(state.Stop, result ? Rules.Spin : age);
                 int passed = Rules.Pegs(angle);
                 if (!changed && previous != Phase.Idle) ticks = Math.Max(0, passed - crossed);
                 crossed = passed;
                 rotor.localRotation = Quaternion.Euler(0, 0, (float)angle);
                 foreach (var e in emblems) e.rectTransform.localRotation = Quaternion.Inverse(rotor.localRotation);
-                lamps.sprite = ((int)(Time.unscaledTime * 6) & 1) == 0 ? bulbsA : bulbsB;
+                lamps.sprite = ((int)(Time.unscaledTime * (lit ? 13 : 6)) & 1) == 0 ? bulbsA : bulbsB;
                 flick = ticks > 0 ? 1 : Mathf.Max(0, flick - Time.unscaledDeltaTime * 9);
                 pointer.localRotation = Quaternion.Euler(0, 0, -17 * flick * flick);
             }
@@ -278,13 +324,16 @@ namespace DeathLottery
             {
                 float scale = large ? 1 : Mathf.Clamp((inset - 12) / 419, .47f, .68f);
                 panel.localScale = Vector3.one * scale;
-                panel.anchoredPosition = new Vector2(large ? 0 : half - 419 * scale - 12, offset);
+                panel.anchoredPosition = new Vector2(large ? 0 : half - 419 * scale - 12, large ? -330 : offset - size * .36f);
+                var mood = Rules.MoodOf(state.Result);
+                frame.sprite = cards[(int)mood];
+                heading.color = Disc.Ink(mood == Mood.Good ? 0x71FFCB : mood == Mood.Bad ? 0xFF7D6B : 0xC9D3DF);
                 resultBadge.sprite = atlas[state.Kind];
                 owner.text = state.Name;
                 heading.text = Name(state.Kind).ToUpperInvariant();
                 detail.text = Message(state.Result, state.Amount, state.Name);
             }
-            music.Play(state.Tune, state.Waited, state.Phase, age, ticks, result && (changed || previous != Phase.Result), state.Kind);
+            music.Play(state.Tune, state.Waited, state.Phase, age, ticks, sting, state.Kind);
             previous = state.Phase;
             previousSerial = state.Serial;
         }

@@ -4,18 +4,19 @@
 
 ## Sprites
 
-The eight sprites in `assets/` are 8-bit RGBA PNGs with straight alpha and four pixels of colour extension under transparent edges. Use sRGB colour, bilinear filtering, clamp wrap and ordinary source-over blending. Dimensions below use pixels measured from the top left. The rim frame is 1024 × 1024 with its centre at (512, 512). Multiply every placement and display size by the desired rim width divided by 1024.
+The thirteen sprites in `assets/` are 8-bit RGBA PNGs with straight alpha and four pixels of colour extension under transparent edges. Use sRGB colour, bilinear filtering, clamp wrap and ordinary source-over blending. Dimensions below use pixels measured from the top left. The rim frame is 1024 × 1024 with its centre at (512, 512). Multiply every placement and display size by the desired rim width divided by 1024.
 
 | File | Source size | Pivot in source | Placement in rim frame |
 | --- | --- | --- | --- |
-| `glow.png` | 640 × 640 | 320, 320 | Centre, stretched to 1280 × 1280 behind the wheel |
+| `glow.png` | 640 × 640 | 320, 320 | Centre, stretched to 1280 × 1280 behind the wheel. White, tinted by the game |
 | `rim.png` | 1024 × 1024 | 512, 512 | Centre, native size |
 | `bulbs_a.png` | 1024 × 1024 | 512, 512 | Same transform as the rim |
 | `bulbs_b.png` | 1024 × 1024 | 512, 512 | Same transform as the rim |
 | `hub.png` | 384 × 384 | 192, 192 | Centre, native size, upright |
+| `hub_good.png`, `hub_bad.png`, `hub_none.png` | 384 × 384 | 192, 192 | Replace `hub.png` once the wheel stops |
 | `pointer.png` | 256 × 256 | 128, 128 | Hinge at (512, 20), native size, tip at about (512, 138) |
 | `emblems.png` | 1024 × 512 | 128, 128 per cell | See [Emblems](#emblems) |
-| `card.png` | 512 × 256 | 256, 128 | Separate panel, 64 px 9-slice borders on all four sides |
+| `card_good.png`, `card_bad.png`, `card_none.png` | 512 × 256 | 256, 128 | Separate panel, 64 px 9-slice borders on all four sides |
 
 Draw the glow, disc with emblems, rim, one lamp layer, hub and pointer in that order. Reserve space above the rim for the scythe and around it for the glow. The pointer pivots at the red jewel. The preview places soft black shadows 9 px below the hub and scythe with an 8 px blur. The card has no baked text or badge. Preserve its corners and stretch the centre and edges. The previews use 838 × 250 panels.
 
@@ -27,7 +28,7 @@ Draw an annulus from **radius 144 to 420 px**. The slight overlap beneath the hu
 
 ```text
 Index     0     4     2     6     3     5    7     1     6     2     5     3
-Degrees  14.4  36.0  30.6  39.6  32.4  30.6  7.2  36.0  39.6  30.6  30.6  32.4
+Degrees  14.4  36.0  30.6  39.6  27.0  30.6  18.0  36.0  39.6  30.6  30.6  27.0
 ```
 
 The preview uses the following colour treatment in sRGB. Interpolate linearly between stops and multiply the base colour by both factors.
@@ -54,7 +55,7 @@ The atlas has four columns and two rows of 256 × 256 cells. Count from zero acr
 | 6 | Nothing | `#466078` | Crossed eyes |
 | 7 | Exquisite Corpse | `#FFBB23` | Skull in a striped party hat with wind-up teeth |
 
-Keep each badge upright on its wedge axis. For arc widths from 0.125 to 0.45 radians, interpolate the radius from 356 down to 312 px and clamp outside that range. The side is the smaller of 136 px and the arc length at that radius. The gold sliver’s badge is about 45 px before scaling. The wheel adds a moving pale yellow highlight and a soft fade over 0.066 radians beside each gold edge. The static preview shows one highlight position and adds a 4 px blur shadow 6 px below the badges.
+Keep each badge upright on its wedge axis. For arc widths from 0.125 to 0.45 radians, interpolate the radius from 356 down to 312 px and clamp outside that range. The side is the smaller of 136 px and the arc length at that radius. The gold wedge’s badge is about 104 px before scaling. The wheel adds a moving pale yellow highlight and a soft fade over 0.066 radians beside each gold edge. The static preview shows one highlight position and adds a 4 px blur shadow 6 px below the badges.
 
 ## Exquisite Corpse
 
@@ -77,7 +78,7 @@ The room is an illustrated backdrop. The examples use Impact and Segoe UI Bold f
 | --- | --- |
 | [Dead player](preview/wheel.png) | 1920 × 1080, 750 px rim centred at (960, 550), lamps A |
 | [Living player](preview/living.png) | 1920 × 1080, 300 px rim centred at (1710, 540), lamps B |
-| [Result](preview/result.png) | 1920 × 1080, English and French shown together for review |
+| Result: [good](preview/result.png), [bad](preview/result-bad.png), [nothing](preview/result-none.png) | 1920 × 1080, lit wedge, skull and card |
 | [Emblems](preview/emblems.png) | 1440 × 820, each design at 180 and 40 px |
 | [Front](preview/corpse-front.png) | Closed grin and striped hat |
 | [Three-quarter](preview/corpse-angle.png) | Jaw open 12°, key turned 27° |
@@ -97,10 +98,11 @@ Run from the mod root in PowerShell with bpy 5.3.1, NumPy and Pillow. The script
 ```powershell
 $python = 'E:\Projects\_Tools\blender-venv\Scripts\python.exe'
 & $python -B tools/blender/render.py
+'good','bad','none' | ForEach-Object { & $python -B tools/blender/render.py --mood $_ }
 & $python -B tools/preview.py --bake
 ```
 
-The renderer stages five layers under `_tmp/wheel/`. The second command writes the eight PNGs and four previews. After checking them, the staged layers can be discarded. For a front render of the complete model, run the renderer with `--check` to write `_tmp/wheel/assembly.png`.
+The renderer stages five layers and three skull moods under `_tmp/wheel/`. The second command writes the thirteen PNGs and six previews. After checking them, the staged layers can be discarded. For a front render of the complete model, run the renderer with `--check` to write `_tmp/wheel/assembly.png`.
 
 To redraw only the previews from the shipped PNGs, run the following command with the same interpreter.
 

@@ -151,7 +151,13 @@ def emblem(k):
     return Image.alpha_composite(tint(border,CREAM),small).resize((256,256),AA)
 
 
-def card():
+# Back glow, inner bloom and hot core of the card's neon tube, one set per mood.
+NEON = {'good': ('#13d98a','#0bbf74','#dcffef'), 'bad': ('#ff3a22','#ff1c08','#ffd9c9'),
+        'none': ('#75869c','#3c4a5e','#d5dde8')}
+
+
+def card(mood):
+    tone,bloom,core = NEON[mood]
     s = 4
     im = canvas(512*s,256*s)
     d = ImageDraw.Draw(im)
@@ -166,11 +172,11 @@ def card():
     frame(33,14,'#28615a',2)
     tube = canvas(*im.size)
     d = ImageDraw.Draw(tube)
-    frame(24,22,'#ff305d',5)
-    im.alpha_composite(tint(tube.getchannel('A').filter(ImageFilter.GaussianBlur(8*s)),'#ff124b',2))
+    frame(24,22,tone,5)
+    im.alpha_composite(tint(tube.getchannel('A').filter(ImageFilter.GaussianBlur(8*s)),bloom,2 if mood!='none' else 1))
     im.alpha_composite(tube)
     d = ImageDraw.Draw(im)
-    frame(25,21,'#ffdec6',2)
+    frame(25,21,core,2)
     for x in (33,478):
         for y in (33,222):
             x0,y0 = x*s+s//2,y*s+s//2
@@ -193,9 +199,17 @@ def bake():
     r = np.hypot(x-319.5,y-319.5)*2
     mask = 118*np.exp(-((r-489)/65)**2)+93*np.exp(-((r-493)/23)**2)
     mask *= np.clip((636-r)/28,0,1)
-    sprite('glow',tint(Image.fromarray(mask.round().astype('uint8')),'#ff1659'))
-    sprite('card',card())
+    # White: the game tints it.
+    sprite('glow',tint(Image.fromarray(mask.round().astype('uint8')),'#ffffff'))
+    bake_moods()
     bake_emblems()
+
+
+def bake_moods():
+    for mood in NEON:
+        sprite('card_'+mood,card(mood))
+        im = Image.open(RAW/f'hub_{mood}.png').convert('RGBA')
+        sprite('hub_'+mood,im.resize((im.width//2,)*2,AA))
 
 
 def bake_emblems():

@@ -50,7 +50,7 @@ for (int value = 0; value < 65536; value++)
     Verify(input);
 }
 var wheel = new Wheel(Rules.Defaults);
-Check(wheel.Total == 100 && wheel.Length == 12 && wheel.Weights.SequenceEqual(new[]{4,10,17,18,10,17,22,2}), "rates");
+Check(wheel.Total == 100 && wheel.Length == 12 && wheel.Weights.SequenceEqual(new[]{4,10,17,15,10,17,22,5}), "rates");
 Check(new Wheel(new int[8]).Weights.SequenceEqual(new[]{0,1,0,0,0,0,1,0}), "empty fallback");
 Check(new Wheel(new[]{0,0,0,0,0,0,0,93}).Weights.SequenceEqual(new[]{0,0,0,0,0,0,93,93}), "single fallback");
 var threshold = new Wheel(new[]{12,13,75,0,0,0,0,0});
@@ -80,7 +80,7 @@ foreach (var dial in new[] { wheel, new Wheel(new[]{100,1,0,0,0,0,0,0}), new Whe
         Check(Math.Abs(hits[j]-expected) < 5*Math.Sqrt(expected), "weighted draw");
         Check(Math.Abs(mean[j]) < 1.3*Math.Sqrt(hits[j]), "stop bias");
         double last = 0;
-        for (int frame = 0; frame <= 270; frame++)
+        for (int frame = 0; frame <= 60 * Rules.Spin; frame++)
         {
             double a = Rules.Angle(dial.Axis(j), frame / 60d);
             Check(a >= last, "reverse movement");
@@ -104,11 +104,11 @@ Check(q.Admit(8, 3, false, true, 0) && !q.Holding(0), "first");
 Check(q.Admit(9, 3, false, true, 2) && q.Admit(7, 3, true, true, 3), "queue");
 Check(!q.Admit(4, 3, true, true, 4) && q.Used == 3 && q.Count == 3, "cap");
 Check(q.Next() == 8 && q.Next() == 9 && q.Next() == 7, "order");
-Check(q.Holding(42.999) && !q.Holding(43), "timeout");
+Check(q.Holding(47.999) && !q.Holding(48), "timeout");
 q.Release();
 q.ResetCount();
 Check(!q.Admit(2, 1, true, false, 0) && q.Used == 0 && !q.Holding(0), "opt out");
-Check(q.Admit(2, 1, true, true, 4294966) && q.Holding(4) && !q.Holding(40), "Photon wrap");
+Check(q.Admit(2, 1, true, true, 4294966) && q.Holding(4) && !q.Holding(45), "Photon wrap");
 q.Release();
 Check(!q.Holding(5), "revived");
 var seats = new DeathQueue<int>();
@@ -124,9 +124,20 @@ for (int i = 0; i < Tunes.Count; i++)
 }
 Check(Rules.TunePosition(Phase.Waiting, 0, 3) == 3 && Math.Abs(Rules.TunePosition(Phase.Spinning, 3, 2) - 5.38) < 1e-9 &&
       Math.Abs(Rules.TunePosition(Phase.Spinning, 3, 4) - 8.14) < 1e-9, "tune position");
+Check(Rules.Angle(77, Rules.Roll) == 1517 && Rules.Angle(77, Rules.Spin) == 1517 && Rules.Angle(77, Rules.Roll - 2) > 1517 - 60, "slow finish, then still");
+Check(Enumerable.Range(0, 8).Select(i => Rules.MoodOf((Prize)i)).SequenceEqual(new[]{Mood.Good,Mood.Good,Mood.Good,Mood.Bad,Mood.Bad,Mood.Bad,Mood.None,Mood.Good}) &&
+      Rules.MoodOf(Outcome.NoHead) == Mood.None && Rules.MoodOf(Outcome.Taxed) == Mood.Bad && Rules.MoodOf(Outcome.Loose) == Mood.Good, "moods");
+Check(Rules.Swell(Phase.Waiting, 0, 0) == 0 && Math.Abs(Rules.Swell(Phase.Waiting, 0, 1.5) - .4) < 1e-9 && Math.Abs(Rules.Swell(Phase.Spinning, 1, 4) - 1) < 1e-9 &&
+      Rules.Swell(Phase.Spinning, 0, Rules.Roll) == 0 && Enumerable.Range(0, 100).All(i => Math.Abs(Rules.Swell(Phase.Waiting, 0, i / 10d) - Rules.Swell(Phase.Spinning, i / 10d, 0)) < 1e-9) &&
+      Enumerable.Range(0, 59).All(i => Rules.Swell(Phase.Spinning, 2, i / 10d) <= Rules.Swell(Phase.Spinning, 2, (i + 1) / 10d) || i >= 59 - 1), "swell");
+string Settings(int[] w, int[] d) => "[2. Wedges]\r\n\r\n" + string.Join("\r\n", w.Select((x, i) =>
+    $"## Relative weight.\r\n# Setting type: Int32\r\n# Default value: {d[i]}\r\n# Acceptable value range: From 0 to 100\r\n{(Prize)i}Chance = {x}\r\n"));
+int[] first = {4,10,17,18,10,17,22,2}, custom = {4,10,17,18,10,17,22,9};
+Check(Rules.HasFirstRates(Settings(first, first)) && !Rules.HasFirstRates(Settings(custom, first)) &&
+      !Rules.HasFirstRates(Settings(first, Rules.Defaults)) && !Rules.HasFirstRates(""), "old default rates");
 var late = new DeathQueue<int>();
 late.Hold(5); late.Hold(9);
-Check(late.Holding(44.9) && !late.Holding(45) && late.Used == 0, "hold without a spin");
+Check(late.Holding(49.9) && !late.Holding(50) && late.Used == 0, "hold without a spin");
 Check(Rules.Insurance(0,12)==3 && Rules.Insurance(5,12)==8 && Rules.Insurance(25,12)==12, "insurance");
 Check(Rules.Tax(0,10,5)==0 && Rules.Tax(5,0,5)==0 && Rules.Tax(1,8,5)==1 &&
       Rules.Tax(20,8,5)==1 && Rules.Tax(21,8,5)==2 && Rules.Tax(100,2,5)==2, "tax");
