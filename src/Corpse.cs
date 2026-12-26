@@ -73,6 +73,7 @@ namespace DeathLottery
             c.Voice.rolloffMode = AudioRolloffMode.Linear;
             c.Voice.minDistance = 1;
             c.Voice.maxDistance = 12;
+            if (AudioManager.instance && AudioManager.instance.SoundMasterGroup) c.Voice.outputAudioMixerGroup = AudioManager.instance.SoundMasterGroup; // follows the game's volume settings
             c.Voice.volume = ModConfig.Volume.Value / 100f;
             if (age < 1) model.Burst(c.Voice.gameObject);
         }
