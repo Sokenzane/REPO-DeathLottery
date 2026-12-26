@@ -1,6 +1,6 @@
 {
   "name": "DeathLottery",
-  "version_number": "1.0.6",
+  "version_number": "1.0.7",
   "website_url": "https://github.com/Sokenzane/REPO-DeathLottery",
   "description": "Adds a wheel to spin when you die. Come back to life, win cash for the team, or send them a monster. Everyone needs the mod.",
   "dependencies": [

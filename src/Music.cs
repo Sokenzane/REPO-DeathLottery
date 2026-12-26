@@ -26,6 +26,10 @@ namespace DeathLottery
             organ.playOnAwake = fx.playOnAwake = false;
             organ.spatialBlend = fx.spatialBlend = 0;
             organ.loop = true;
+            // The game's sliders apply on top of the mod's volume: music for the tune, effects for the rest.
+            var audio = AudioManager.instance;
+            if (audio && audio.MusicMasterGroup) organ.outputAudioMixerGroup = audio.MusicMasterGroup;
+            if (audio && audio.SoundMasterGroup) fx.outputAudioMixerGroup = audio.SoundMasterGroup;
             for (int i = 0; i < loops.Length; i++)
             {
                 var samples = Tunes.Get(i);
