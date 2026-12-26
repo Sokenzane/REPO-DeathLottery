@@ -34,7 +34,7 @@ namespace DeathLottery
             {
                 var samples = Tunes.Get(i);
                 loops[i] = AudioClip.Create("Last Spin " + (i+1), samples.Length, 1, Tunes.Hz, false);
-                loops[i].SetData(samples, 0);
+                loops[i].SetData(Loud(samples, 1.51f), 0); // the rest of the boost is the full volume in Play
             }
             tick = Clip("Peg", 1160, (t, noise) => Exp(-90*t)*(.48*Sin(10300*t)+.22*Sin(17600*t)+.3*noise));
             mark = Sting(new[] {84,91}, .08, false);
@@ -45,6 +45,21 @@ namespace DeathLottery
 
         static double Freq(int note) => Tau * 440 * Pow(2, (note - 69) / 12d);
 
+        // The game's sliders start at 75%, which takes 3 dB off twice (effects, then master). This gives them back.
+        const float Boost = 1.99f;
+
+        /// <summary>Louder samples. Peaks above 0.7 are rounded off instead of clipped.</summary>
+        static float[] Loud(float[] samples, float boost)
+        {
+            var louder = new float[samples.Length];
+            for (int i = 0; i < louder.Length; i++)
+            {
+                float x = samples[i] * boost, size = Abs(x);
+                louder[i] = size <= .7f ? x : Sign(x) * (.7f + .3f * (float)Tanh((size - .7f) / .3f));
+            }
+            return louder;
+        }
+
         internal static AudioClip Clip(string name, int count, Func<double,double,double> wave)
         {
             var samples = new float[count];
@@ -52,7 +67,7 @@ namespace DeathLottery
             for (int i = 0; i < count; i++)
                 samples[i] = (float)(wave((double)i / Hz, rng.NextDouble()*2-1) * Min(1, (count-i)/300d));
             var clip = AudioClip.Create(name, count, 1, Hz, false);
-            clip.SetData(samples, 0);
+            clip.SetData(Loud(samples, Boost), 0);
             return clip;
         }
 
@@ -77,7 +92,7 @@ namespace DeathLottery
         {
             float volume = ModConfig.Volume.Value / 100f;
             float swell = (float)Rules.Swell(phase, waited, age);
-            organ.volume = volume * .76f * swell;
+            organ.volume = volume * swell;
             muffle.cutoffFrequency = 450 * Mathf.Pow(48, swell);
             fx.volume = volume;
             if (phase == Phase.Waiting || phase == Phase.Spinning && age < Rules.Roll)
